@@ -1,1 +1,120 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesvese | İlk Editör Kurulumu</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .setup {
+      max-width: 480px;
+      margin: 70px auto;
+      padding: 30px;
+    }
+    .setup label {
+      display: block;
+      margin: 18px 0 6px;
+    }
+    .setup input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font: inherit;
+    }
+    .setup button {
+      margin-top: 24px;
+      padding: 13px 20px;
+      width: 100%;
+      cursor: pointer;
+    }
+    #message {
+      margin-top: 18px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <main class="setup">
+    <p class="eyebrow">MESVESE · YÖNETİM</p>
+    <h1>İlk editör hesabı</h1>
+    <p>Mesvese'nin kurucu editör hesabını oluştur.</p>
+
+    <form id="setupForm">
+      <label for="name">Ad soyad</label>
+      <input id="name" value="Eray Devrim Duman" required minlength="2" maxlength="100">
+
+      <label for="email">E-posta</label>
+      <input id="email" type="email" value="eray@mesvese.com" required>
+
+      <label for="secret">Kurulum anahtarı</label>
+      <input id="secret" type="password" required autocomplete="off">
+
+      <label for="password">Yeni parola</label>
+      <input id="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+
+      <label for="confirm">Parolayı tekrar yaz</label>
+      <input id="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+
+      <button type="submit">Editör hesabını oluştur</button>
+    </form>
+
+    <p id="message" role="status"></p>
+  </main>
+
+  <script>
+    const form = document.getElementById("setupForm");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      message.textContent = "";
+
+      const secret = document.getElementById("secret").value;
+      const password = document.getElementById("password").value;
+      const confirm = document.getElementById("confirm").value;
+
+      if (password !== confirm) {
+        message.textContent = "Parolalar eşleşmiyor.";
+        return;
+      }
+
+      const button = form.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Hesap oluşturuluyor...";
+
+      try {
+        const response = await fetch("/api/setup/editor", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-setup-secret": secret
+          },
+          body: JSON.stringify({
+            name: document.getElementById("name").value,
+            email: document.getElementById("email").value,
+            password
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Kurulum başarısız.");
+        }
+
+        form.reset();
+        message.textContent = "Editör hesabı başarıyla oluşturuldu!";
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Editör hesabını oluştur";
+      }
+    });
+  </script>
+</body>
+</html>
+
