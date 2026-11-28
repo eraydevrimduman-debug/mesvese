@@ -1,1 +1,45 @@
-
+:root {
+  --paper: #f3efe7; --ink: #201e1b; --muted: #777168; --line: #d8d1c6; --wine: #813b45;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; }
+a { color: inherit; }
+.site-header { max-width: 1160px; margin: auto; padding: 30px 34px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.wordmark { text-decoration: none; font-family: Arial, sans-serif; font-size: 25px; letter-spacing: .12em; font-weight: 800; }
+.wordmark span { color: var(--wine); }
+nav { display: flex; gap: 28px; font: 13px Arial, sans-serif; }
+nav a { text-decoration: none; }
+nav a:hover, .text-link:hover { color: var(--wine); }
+main { max-width: 1040px; margin: auto; padding: 0 34px; }
+.hero { padding: 112px 0 105px; border-bottom: 1px solid var(--line); }
+.eyebrow { font: 11px Arial, sans-serif; letter-spacing: .18em; color: var(--wine); font-weight: 700; }
+h1 { font-size: clamp(54px, 8vw, 100px); line-height: .98; letter-spacing: -.055em; font-weight: 400; margin: 27px 0; }
+h1 em { color: var(--wine); font-weight: 400; }
+.intro { color: var(--muted); font-size: 19px; line-height: 1.65; }
+.text-link { display: inline-block; margin-top: 25px; font: 13px Arial, sans-serif; text-decoration: none; border-bottom: 1px solid var(--wine); padding-bottom: 8px; }
+.text-link span { color: var(--wine); margin-left: 8px; }
+.latest { padding: 76px 0 90px; }
+.section-heading { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
+h2 { font-size: 42px; font-weight: 400; letter-spacing: -.04em; }
+.post-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 48px; }
+.post { padding: 27px 0; border-bottom: 1px solid var(--line); }
+.post .category { color: var(--wine); font: 10px Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+.post h3 { font-size: 27px; font-weight: 400; line-height: 1.15; margin: 12px 0; }
+.post p { color: var(--muted); line-height: 1.55; margin: 0; font-size: 15px; }
+.manifesto { background: #e9e2d7; margin: 0 -34px; padding: 65px 34px 72px; }
+.manifesto-text { max-width: 800px; font-size: clamp(30px, 4.5vw, 53px); line-height: 1.13; letter-spacing: -.035em; margin: 25px 0; }
+.manifesto-note { color: var(--muted); max-width: 520px; line-height: 1.7; }
+footer { max-width: 1160px; margin: auto; padding: 30px 34px 45px; display: flex; align-items: center; justify-content: space-between; gap: 18px; color: var(--muted); font: 12px Arial, sans-serif; }
+footer .wordmark { color: var(--ink); font-size: 17px; }
+.copyright { white-space: nowrap; }
+@media (max-width: 650px) {
+ .site-header { padding: 22px; align-items: flex-start; gap: 18px; flex-direction: column; }
+ nav { gap: 18px; flex-wrap: wrap; }
+ main { padding: 0 22px; }
+ .hero { padding: 82px 0 70px; }
+ .post-list { grid-template-columns: 1fr; }
+ .section-heading { display: block; }
+ .manifesto { margin: 0 -22px; padding: 50px 22px; }
+ footer { padding: 26px 22px 35px; flex-wrap: wrap; }
+}
