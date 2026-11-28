@@ -1,10 +1,15 @@
-MESVESE — ilk site taslağı
+MESVESE - Cloudflare Workers static assets
 
-Bu klasörde:
-- index.html: ana sayfa
-- styles.css: tasarım
-- script.js: yazıları sayfaya yerleştirme
-- posts.json: örnek yazı listesi
+GitHub repository root must contain:
+- wrangler.jsonc
+- public/index.html
+- public/styles.css
+- public/script.js
+- public/posts.json
 
-Bu ilk sürüm görsel bir başlangıçtır. Henüz yönetici paneli veya güvenli yazı yayımlama sistemi içermez.
-Yayına aldıktan sonra güvenli bir içerik yönetimi ekleyeceğiz.
+Cloudflare Workers build settings:
+- Build command: (leave empty / None)
+- Deploy command: npx wrangler deploy
+- Root directory: /
+
+This configuration tells Wrangler to deploy the files in ./public as static assets.
