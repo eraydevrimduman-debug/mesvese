@@ -12,7 +12,7 @@ async function loadPosts() {
     const posts = await response.json();
 
     if (!Array.isArray(posts)) {
-      throw new Error('Geçersiz yazı formatı.');
+      throw new Error('Yazı formatı geçersiz.');
     }
 
     postsContainer.replaceChildren();
@@ -28,7 +28,7 @@ async function loadPosts() {
 
       const category = document.createElement('span');
       category.className = 'category';
-      category.textContent = post.category || 'Meseler';
+      category.textContent = post.category || 'Meseleler';
 
       const title = document.createElement('h3');
       title.textContent = post.title || 'Başlıksız';
@@ -55,3 +55,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadPosts();
 });
+
