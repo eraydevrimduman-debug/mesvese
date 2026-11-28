@@ -1,14 +1,57 @@
-fetch('posts.json')
-  .then(response => response.json())
-  .then(posts => {
-    document.getElementById('posts').innerHTML = posts.map(post => `
-      <article class="post">
-        <span class="category">${post.category}</span>
-        <h3>${post.title}</h3>
-        <p>${post.excerpt}</p>
-      </article>`).join('');
-  })
-  .catch(() => {
-    document.getElementById('posts').textContent = 'Yazılarımız yakında burada.';
-  });
-document.getElementById('year').textContent = new Date().getFullYear();
+
+async function loadPosts() {
+  const postsContainer = document.getElementById('posts');
+
+  try {
+    const response = await fetch('/posts.json');
+
+    if (!response.ok) {
+      throw new Error('Yazılar yüklenemedi.');
+    }
+
+    const posts = await response.json();
+
+    if (!Array.isArray(posts)) {
+      throw new Error('Geçersiz yazı formatı.');
+    }
+
+    postsContainer.replaceChildren();
+
+    if (posts.length === 0) {
+      postsContainer.textContent = 'Henüz yayımlanmış yazı yok.';
+      return;
+    }
+
+    posts.forEach(post => {
+      const article = document.createElement('article');
+      article.className = 'post';
+
+      const category = document.createElement('span');
+      category.className = 'category';
+      category.textContent = post.category || 'Meseler';
+
+      const title = document.createElement('h3');
+      title.textContent = post.title || 'Başlıksız';
+
+      const excerpt = document.createElement('p');
+      excerpt.textContent = post.excerpt || '';
+
+      article.append(category, title, excerpt);
+      postsContainer.appendChild(article);
+    });
+
+  } catch (error) {
+    postsContainer.textContent = 'Yazılarımız yakında burada.';
+    console.error(error);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const year = document.getElementById('year');
+
+  if (year) {
+    year.textContent = new Date().getFullYear();
+  }
+
+  loadPosts();
+});
