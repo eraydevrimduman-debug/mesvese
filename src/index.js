@@ -180,3 +180,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+// Mesvese Worker deployment test
