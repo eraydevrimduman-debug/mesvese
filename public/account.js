@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const accountMessage = document.getElementById('accountMessage');
   const logoutButton = document.getElementById('logoutButton');
 
-  // Kullanıcı bilgilerini yükle
   try {
     const response = await fetch('/api/auth/me', {
       credentials: 'same-origin'
@@ -17,11 +16,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const result = await response.json();
-    const user = result.user;
 
-    userName.textContent = user.name || 'Okur-Yazar';
+    if (!result.user) {
+      window.location.href = '/giris';
+      return;
+    }
 
-    // Kullanıcının yazılarını yükle
+    userName.textContent = result.user.name || 'Okur-Yazar';
+
     const postsResponse = await fetch('/api/my/posts', {
       credentials: 'same-origin'
     });
@@ -31,7 +33,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const postsResult = await postsResponse.json();
-    const posts = postsResult.posts || [];
+
+    const posts = Array.isArray(postsResult)
+      ? postsResult
+      : (postsResult.posts || []);
 
     myPosts.replaceChildren();
 
@@ -43,16 +48,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         article.className = 'post';
 
         const title = document.createElement('h3');
-        title.textContent = post.title;
+        title.textContent = post.title || 'Başlıksız';
 
         const status = document.createElement('p');
+
         const statusLabels = {
-          draft: 'Düzenleme bekliyor',
+          draft: 'Düzeltme bekliyor',
           pending: 'Editör onayında',
           published: 'Yayımlandı',
           rejected: 'Reddedildi'
         };
-        status.textContent = 'Durum: ' + (statusLabels[post.status] || post.status);
+
+        status.textContent =
+          'Durum: ' + (statusLabels[post.status] || post.status);
 
         const excerpt = document.createElement('p');
         excerpt.textContent = post.excerpt || '';
@@ -73,17 +81,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     accountMessage.textContent = error.message;
   }
 
-  // Çıkış
-  logoutButton.addEventListener('click', async (event) => {
-    event.preventDefault();
+  if (logoutButton) {
+    logoutButton.addEventListener('click', async event => {
+      event.preventDefault();
 
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin'
-      });
-    } finally {
-      window.location.href = '/giris';
-    }
-  });
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin'
+        });
+      } finally {
+        window.location.href = '/giris';
+      }
+    });
+  }
 });
