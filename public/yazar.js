@@ -1,49 +1,76 @@
 
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Mesvese - Bağımsız yazı ve düşünce platformu">
-  <meta name="theme-color" content="#F7F3EB">
-  <title>Yazı | Mesvese</title>
-  <link rel="stylesheet" href="/styles.css">
-</head>
-<body>
+document.addEventListener('DOMContentLoaded', async () => {
+  const authorName = document.getElementById('authorName');
+  const authorBio = document.getElementById('authorBio');
+  const authorPosts = document.getElementById('authorPosts');
 
-  <header class="site-header">
-    <a href="/" class="logo">MESVESE</a>
-    <nav class="main-nav">
-      <a href="/">Ana Sayfa</a>
-      <a href="/#meseleler">Meseleler</a>
-      <a href="/#vesveseler">Vesveseler</a>
-      <a href="/#hakkinda">Hakkında</a>
-    </nav>
-  </header>
+  const params = new URLSearchParams(window.location.search);
+  const authorId = params.get('id');
 
-  <main class="article-page">
-    <article class="article-content">
-      <div id="article-category" class="category"></div>
+  if (!authorId) {
+    authorName.textContent = 'Yazar bulunamadı';
+    authorPosts.textContent = 'Geçerli bir yazar profili belirtilmedi.';
+    return;
+  }
 
-      <h1 id="article-title">Yazı yükleniyor...</h1>
+  try {
+    const response = await fetch(
+      `/api/authors/${encodeURIComponent(authorId)}`
+    );
 
-      <div class="article-meta">
-        <span id="article-author"></span>
-        <span id="article-date"></span>
-      </div>
+    if (!response.ok) {
+      throw new Error('Yazar profili bulunamadı.');
+    }
 
-      <div id="article-body" class="article-body"></div>
+    const result = await response.json();
 
-      <p id="article-message" role="status"></p>
+    authorName.textContent = result.author.name || 'İsimsiz yazar';
 
-      <a href="/" class="back-link">← Ana sayfaya dön</a>
-    </article>
-  </main>
+    authorBio.textContent =
+      result.author.bio || 'Bu yazar henüz biyografisini paylaşmadı.';
 
-  <footer class="site-footer">
-    <p>© <span id="year"></span> Mesvese</p>
-  </footer>
+    document.title = `${result.author.name} | Mesvese`;
 
-  <script src="/yazi.js?v=2"></script>
-</body>
-</html>
+    authorPosts.replaceChildren();
+
+    if (!result.posts || result.posts.length === 0) {
+      authorPosts.textContent =
+        'Bu yazarın henüz yayımlanmış yazısı bulunmuyor.';
+      return;
+    }
+
+    result.posts.forEach(post => {
+      const article = document.createElement('article');
+      article.className = 'author-post';
+
+      const meta = document.createElement('div');
+      meta.className = 'author-post-meta';
+
+      const date = post.published_at
+        ? new Date(post.published_at).toLocaleDateString('tr-TR')
+        : '';
+
+      meta.textContent = `${post.category || 'Meseleler'} · ${date}`;
+
+      const heading = document.createElement('h3');
+      const link = document.createElement('a');
+
+      link.href = `/yazi?slug=${encodeURIComponent(post.slug)}`;
+      link.textContent = post.title || 'Başlıksız';
+
+      heading.appendChild(link);
+
+      const excerpt = document.createElement('p');
+      excerpt.textContent = post.excerpt || '';
+
+      article.append(meta, heading, excerpt);
+      authorPosts.appendChild(article);
+    });
+
+  } catch (error) {
+    authorName.textContent = 'Profil yüklenemedi';
+    authorPosts.textContent = error.message;
+    console.error('Yazar profili hatası:', error);
+  }
+});
+
