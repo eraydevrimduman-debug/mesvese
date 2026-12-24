@@ -664,8 +664,12 @@ export default {
     const assetPath = pageRoutes[url.pathname];
 
     if (assetPath) {
-      const assetURL = new URL(assetPath, url.origin);
-      return env.ASSETS.fetch(new Request(assetURL, request));
+      const assetRequest = new Request(
+        new URL(assetPath, url.origin),
+        request
+      );
+
+      return env.ASSETS.fetch(assetRequest);
     }
 
     return env.ASSETS.fetch(request);
