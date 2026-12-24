@@ -723,6 +723,7 @@ export default {
     }
 
     const pageRoutes = {
+   "/yazi": "/yazi.html",
       "/giris": "/giris.html",
       "/kayit": "/kayit.html",
       "/hesabim": "/hesabim.html",
