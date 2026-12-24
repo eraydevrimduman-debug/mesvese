@@ -1,0 +1,40 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F7F3EB">
+  <title>Yazı Onayları | Mesvese</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/">MESVESE<span>.</span></a>
+    <nav>
+      <a href="/editor">Editör Paneli</a>
+      <a href="/">Ana Sayfa</a>
+    </nav>
+  </header>
+
+  <main class="account-page">
+    <section class="account-heading">
+      <p class="eyebrow">YAYIN KURULU</p>
+      <h1>Onay <em>kuyruğu.</em></h1>
+      <p class="intro">
+        Yazarların gönderdiği yazıları incele. Yayımlama,
+        reddetme veya düzeltme isteği gönderme kararını ver.
+      </p>
+    </section>
+
+    <section class="account-section">
+      <div id="approvalList">
+        Yazılar yükleniyor...
+      </div>
+      <p id="approvalMessage" role="status"></p>
+    </section>
+  </main>
+
+  <script src="/editor-onaylar.js" defer></script>
+</body>
+</html>
