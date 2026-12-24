@@ -411,6 +411,38 @@ async function api(request, env, url) {
     });
   }
 
+  // PUBLIC AUTHOR PROFILE AND PUBLISHED POSTS
+  const authorMatch = path.match(/^\/api\/authors\/([^/]+)$/);
+
+  if (authorMatch && method === "GET") {
+    const authorId = decodeURIComponent(authorMatch[1]);
+
+    const author = await env.DB.prepare(`
+      SELECT id, name, bio
+      FROM users
+      WHERE id = ?
+        AND role = 'author'
+        AND status = 'active'
+    `).bind(authorId).first();
+
+    if (!author) {
+      return json({ error: "Author not found" }, 404);
+    }
+
+    const posts = await env.DB.prepare(`
+      SELECT title, slug, category, excerpt, published_at
+      FROM posts
+      WHERE author_id = ?
+        AND status = 'published'
+      ORDER BY published_at DESC
+    `).bind(authorId).all();
+
+    return json({
+      author,
+      posts: posts.results
+    });
+  }
+
   // AUTHENTICATED ROUTES
   const user = await getUser(request, env);
 
