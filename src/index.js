@@ -1,28 +1,41 @@
 
+
 async function hashPassword(password, salt) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      { name: "PBKDF2" },
+      false,
+      ["deriveBits"]
+    );
 
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations: 310000,
-      hash: "SHA-256"
-    },
-    key,
-    256
-  );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: salt,
+        iterations: 310000,
+        hash: "SHA-256"
+      },
+      key,
+      256
+    );
 
-  return Array.from(new Uint8Array(bits))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
+    return Array.from(new Uint8Array(bits))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+
+  } catch (error) {
+    console.error("PASSWORD HASH ERROR", {
+      name: error.name,
+      message: error.message,
+      stack: error.stack
+    });
+
+    throw error;
+  }
 }
+
 
 function toHex(bytes) {
   return Array.from(bytes)
