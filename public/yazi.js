@@ -32,8 +32,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     title.textContent = post.title || 'Başlıksız';
     category.textContent = post.category || 'Meseleler';
-    author.textContent = post.author_name || '';
     body.textContent = post.body || '';
+
+    author.replaceChildren();
+
+    if (post.author_id) {
+      const authorLink = document.createElement('a');
+      authorLink.href = `/yazar.html?id=${encodeURIComponent(post.author_id)}`;
+      authorLink.textContent = post.author_name || 'Yazar';
+      authorLink.style.color = '#852F40';
+      authorLink.style.textDecoration = 'underline';
+      author.appendChild(authorLink);
+    } else {
+      author.textContent = post.author_name || 'Yazar';
+    }
 
     if (post.published_at) {
       date.textContent = new Date(post.published_at).toLocaleDateString(
@@ -48,5 +60,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     title.textContent = 'Yazı görüntülenemedi';
     message.textContent = error.message;
     console.error(error);
+  }
+});
+
   }
 });
