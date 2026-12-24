@@ -19,4 +19,10 @@
       "database_id": "0b3d0908-b003-492d-b48a-1304fb0bd656"
     }
   ]
+}{
+  // ...
+  "observability": {
+    "enabled": false
+  },
+  // ...
 }
