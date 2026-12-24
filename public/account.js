@@ -5,6 +5,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const accountMessage = document.getElementById('accountMessage');
   const logoutButton = document.getElementById('logoutButton');
 
+  const profileForm = document.getElementById('profileForm');
+  const profileName = document.getElementById('profileName');
+  const profileBio = document.getElementById('profileBio');
+  const profileMessage = document.getElementById('profileMessage');
+
   try {
     const response = await fetch('/api/auth/me', {
       credentials: 'same-origin'
@@ -24,6 +29,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     userName.textContent = result.user.name || 'Okur-Yazar';
 
+    // PROFİL BİLGİLERİNİ YÜKLE
+    const profileResponse = await fetch('/api/account', {
+      credentials: 'same-origin'
+    });
+
+    if (!profileResponse.ok) {
+      throw new Error('Profil bilgileri yüklenemedi.');
+    }
+
+    const profileResult = await profileResponse.json();
+    const profile = profileResult.user;
+
+    if (profileName) profileName.value = profile.name || '';
+    if (profileBio) profileBio.value = profile.bio || '';
+
+    // YAZILARI YÜKLE
     const postsResponse = await fetch('/api/my/posts', {
       credentials: 'same-origin'
     });
@@ -81,6 +102,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     accountMessage.textContent = error.message;
   }
 
+  // PROFİLİ KAYDET
+  if (profileForm) {
+    profileForm.addEventListener('submit', async event => {
+      event.preventDefault();
+
+      profileMessage.textContent = 'Kaydediliyor...';
+
+      try {
+        const response = await fetch('/api/account', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: profileName.value,
+            bio: profileBio.value
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Profil kaydedilemedi.');
+        }
+
+        userName.textContent = result.user.name;
+        profileMessage.textContent = 'Profilin başarıyla kaydedildi.';
+
+      } catch (error) {
+        profileMessage.textContent = error.message;
+      }
+    });
+  }
+
+  // ÇIKIŞ YAP
   if (logoutButton) {
     logoutButton.addEventListener('click', async event => {
       event.preventDefault();
