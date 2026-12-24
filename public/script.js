@@ -2,8 +2,10 @@
 async function loadPosts() {
   const postsContainer = document.getElementById('posts');
 
+  if (!postsContainer) return;
+
   try {
-    const response = await fetch('/posts.json');
+    const response = await fetch('/api/posts');
 
     if (!response.ok) {
       throw new Error('Yazılar yüklenemedi.');
@@ -41,7 +43,7 @@ async function loadPosts() {
     });
 
   } catch (error) {
-    postsContainer.textContent = 'Yazılarımız yakında burada.';
+    postsContainer.textContent = 'Yazılar şu anda yüklenemiyor.';
     console.error(error);
   }
 }
