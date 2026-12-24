@@ -1,7 +1,6 @@
 
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
-
 const COOKIE_NAME = "mesvese_session";
 
 function json(data, status = 200, headers = {}) {
@@ -29,7 +28,6 @@ async function sha256(value) {
     "SHA-256",
     new TextEncoder().encode(value)
   );
-
   return hex(new Uint8Array(result));
 }
 
@@ -57,9 +55,7 @@ async function hashPassword(password, salt) {
 }
 
 function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string") {
-    return false;
-  }
+  if (typeof a !== "string" || typeof b !== "string") return false;
 
   let diff = a.length ^ b.length;
   const length = Math.max(a.length, b.length);
@@ -76,10 +72,7 @@ function getCookie(request, name) {
 
   for (const part of cookie.split(";")) {
     const [key, ...value] = part.trim().split("=");
-
-    if (key === name) {
-      return value.join("=");
-    }
+    if (key === name) return value.join("=");
   }
 
   return null;
@@ -120,16 +113,13 @@ async function readJSON(request) {
   if (!request.headers.get("content-type")?.includes("application/json")) {
     throw new Error("JSON_REQUIRED");
   }
-
   return request.json();
 }
 
 async function getUser(request, env) {
   const token = getCookie(request, COOKIE_NAME);
 
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-    return null;
-  }
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
 
   const tokenHash = await sha256(token);
 
@@ -164,11 +154,7 @@ async function createSession(user, env) {
   await env.DB.prepare(`
     INSERT INTO sessions (token_hash, user_id, expires_at)
     VALUES (?, ?, ?)
-  `).bind(
-    tokenHash,
-    user.id,
-    expires
-  ).run();
+  `).bind(tokenHash, user.id, expires).run();
 
   return token;
 }
@@ -211,6 +197,7 @@ async function api(request, env, url) {
         posts.excerpt,
         posts.body,
         posts.published_at,
+        users.id AS author_id,
         users.name AS author_name
       FROM posts
       JOIN users ON users.id = posts.author_id
@@ -234,6 +221,7 @@ async function api(request, env, url) {
         posts.excerpt,
         posts.body,
         posts.published_at,
+        users.id AS author_id,
         users.name AS author_name
       FROM posts
       JOIN users ON users.id = posts.author_id
@@ -277,7 +265,6 @@ async function api(request, env, url) {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const passwordSalt = hex(salt);
       const passwordHash = await hashPassword(password, salt);
-
       const userId = crypto.randomUUID();
 
       await env.DB.prepare(`
@@ -378,9 +365,7 @@ async function api(request, env, url) {
   if (path === "/api/auth/me" && method === "GET") {
     const user = await getUser(request, env);
 
-    if (!user) {
-      return json({ user: null }, 200);
-    }
+    if (!user) return json({ user: null }, 200);
 
     return json({
       user: {
@@ -496,10 +481,7 @@ async function api(request, env, url) {
       return json({
         status: "updated",
         message: "Profil güncellendi.",
-        user: {
-          name,
-          bio
-        }
+        user: { name, bio }
       });
 
     } catch (error) {
@@ -533,7 +515,9 @@ async function api(request, env, url) {
   // SUBMIT POST FOR REVIEW
   if (path === "/api/posts" && method === "POST") {
     if (!user) return json({ error: "Unauthorized" }, 401);
-    if (!validOrigin(request)) return json({ error: "Invalid origin" }, 403);
+    if (!validOrigin(request)) {
+      return json({ error: "Invalid origin" }, 403);
+    }
 
     try {
       const data = await readJSON(request);
