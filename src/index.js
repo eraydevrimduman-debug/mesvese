@@ -1,5 +1,4 @@
 
-
 async function hashPassword(password, salt) {
   try {
     const key = await crypto.subtle.importKey(
@@ -36,7 +35,6 @@ async function hashPassword(password, salt) {
   }
 }
 
-
 function toHex(bytes) {
   return Array.from(bytes)
     .map(b => b.toString(16).padStart(2, "0"))
@@ -44,13 +42,17 @@ function toHex(bytes) {
 }
 
 function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (typeof a !== "string" || typeof b !== "string") {
+    return false;
+  }
 
   let diff = a.length ^ b.length;
   const length = Math.max(a.length, b.length);
 
   for (let i = 0; i < length; i++) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+    diff |=
+      (a.charCodeAt(i) || 0) ^
+      (b.charCodeAt(i) || 0);
   }
 
   return diff === 0;
@@ -59,7 +61,9 @@ function safeEqual(a, b) {
 function json(data, status = 200) {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: {
+      "Cache-Control": "no-store"
+    }
   });
 }
 
@@ -67,6 +71,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // HEALTH CHECK
     if (url.pathname === "/api/health") {
       try {
         const result = await env.DB.prepare(
@@ -79,40 +84,58 @@ export default {
           database: "connected",
           tables: result.results.map(row => row.name)
         });
-      } catch {
-        return json({ status: "error" }, 500);
+
+      } catch (error) {
+        console.error("Health check failed:", error);
+        return json({
+          status: "error"
+        }, 500);
       }
     }
 
+    // INITIAL EDITOR SETUP
     if (url.pathname === "/api/setup/editor") {
+
       if (request.method !== "POST") {
-        return json({ error: "Method not allowed" }, 405);
+        return json({
+          error: "Method not allowed"
+        }, 405);
       }
 
-      if (
-        !["https://mesvese.com", "https://www.mesvese.com"].includes(
-          request.headers.get("Origin")
-        )
-      ) {
-        return json({ error: "Invalid origin" }, 403);
+      const allowedOrigins = [
+        "https://mesvese.com",
+        "https://www.mesvese.com"
+      ];
+
+      if (!allowedOrigins.includes(request.headers.get("Origin"))) {
+        return json({
+          error: "Invalid origin"
+        }, 403);
       }
 
       if (!env.SETUP_SECRET) {
-        return json({ error: "Setup is not configured" }, 503);
+        return json({
+          error: "Setup is not configured"
+        }, 503);
       }
 
       if (!request.headers.get("content-type")?.includes("application/json")) {
-        return json({ error: "JSON required" }, 415);
+        return json({
+          error: "JSON required"
+        }, 415);
       }
 
       const suppliedSecret = request.headers.get("x-setup-secret");
 
       if (!safeEqual(suppliedSecret, env.SETUP_SECRET)) {
-        return json({ error: "Invalid setup key" }, 403);
+        return json({
+          error: "Invalid setup key"
+        }, 403);
       }
 
       try {
         const data = await request.json();
+
         const name = String(data.name || "").trim();
         const email = String(data.email || "").trim().toLowerCase();
         const password = String(data.password || "");
@@ -125,18 +148,36 @@ export default {
           password.length < 12 ||
           password.length > 128
         ) {
-          return json({ error: "Invalid name, email or password" }, 400);
+          return json({
+            error: "Invalid name, email or password"
+          }, 400);
         }
 
-        const salt = crypto.getRandomValues(new Uint8Array(16));
+        // Generate password salt
+        const salt = crypto.getRandomValues(
+          new Uint8Array(16)
+        );
+
         const passwordSalt = toHex(salt);
-        const passwordHash = await hashPassword(password, salt);
+
+        // Hash password
+        const passwordHash = await hashPassword(
+          password,
+          salt
+        );
+
         const userId = crypto.randomUUID();
 
-        // A single conditional INSERT prevents two initial editors.
+        // Create only one initial editor
         const result = await env.DB.prepare(`
           INSERT INTO users (
-            id, name, email, password_hash, password_salt, role, status
+            id,
+            name,
+            email,
+            password_hash,
+            password_salt,
+            role,
+            status
           )
           SELECT ?, ?, ?, ?, ?, 'editor', 'active'
           WHERE NOT EXISTS (
@@ -161,20 +202,23 @@ export default {
           message: "Initial editor account created"
         }, 201);
 
-     } catch (error) {
-  console.error("Editor setup failed:", error);
+      } catch (error) {
+        console.error("Editor setup failed:", error);
 
-  if (error.message?.includes("UNIQUE constraint failed")) {
-    return json({ error: "Email already registered" }, 409);
-  }
+        if (error.message?.includes("UNIQUE constraint failed")) {
+          return json({
+            error: "Email already registered"
+          }, 409);
+        }
 
-  return json({
-    error: "Editor setup failed",
-    detail: error.message
-  }, 500);
-}
+        return json({
+          error: "Editor setup failed",
+          detail: error.message
+        }, 500);
+      }
     }
 
+    // STATIC ASSETS
     return env.ASSETS.fetch(request);
   }
 };
