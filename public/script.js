@@ -1,21 +1,14 @@
 
 async function loadPosts() {
   const postsContainer = document.getElementById('posts');
-
   if (!postsContainer) return;
 
   try {
     const response = await fetch('/api/posts');
-
-    if (!response.ok) {
-      throw new Error('Yazılar yüklenemedi.');
-    }
+    if (!response.ok) throw new Error('Yazılar yüklenemedi.');
 
     const posts = await response.json();
-
-    if (!Array.isArray(posts)) {
-      throw new Error('Yazı formatı geçersiz.');
-    }
+    if (!Array.isArray(posts)) throw new Error('Yazı formatı geçersiz.');
 
     postsContainer.replaceChildren();
 
@@ -33,7 +26,11 @@ async function loadPosts() {
       category.textContent = post.category || 'Meseleler';
 
       const title = document.createElement('h3');
-      title.textContent = post.title || 'Başlıksız';
+      const titleLink = document.createElement('a');
+      titleLink.href = `/yazi.html?slug=${encodeURIComponent(post.slug)}`;
+      titleLink.textContent = post.title || 'Başlıksız';
+      titleLink.className = 'post-title-link';
+      title.appendChild(titleLink);
 
       const excerpt = document.createElement('p');
       excerpt.textContent = post.excerpt || '';
@@ -50,10 +47,7 @@ async function loadPosts() {
 
 document.addEventListener('DOMContentLoaded', () => {
   const year = document.getElementById('year');
-
-  if (year) {
-    year.textContent = new Date().getFullYear();
-  }
+  if (year) year.textContent = new Date().getFullYear();
 
   loadPosts();
 });
