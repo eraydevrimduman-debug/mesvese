@@ -1,1 +1,48 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F7F3EB">
+  <title>Giriş | Mesvese</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/">MESVESE<span>.</span></a>
+    <nav>
+      <a href="/">Ana Sayfa</a>
+      <a href="/kayit">Üye Ol</a>
+    </nav>
+  </header>
+
+  <main class="auth-page">
+    <section class="auth-card">
+      <p class="eyebrow">MESVESE'YE DÖNÜŞ</p>
+      <h1>Yeniden <em>merhaba.</em></h1>
+      <p class="intro">Hesabına giriş yap ve yazılarını yönet.</p>
+
+      <form id="loginForm">
+        <label for="email">E-posta adresi</label>
+        <input type="email" id="email" name="email"
+          placeholder="ornek@eposta.com" required>
+
+        <label for="password">Şifre</label>
+        <input type="password" id="password" name="password"
+          placeholder="Şifren" required>
+
+        <button type="submit" class="auth-button">Giriş Yap</button>
+        <p id="message" role="status"></p>
+      </form>
+
+      <p class="auth-switch">
+        Henüz hesabın yok mu? <a href="/kayit">Üye ol</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/auth.js" defer></script>
+</body>
+</html>
+
