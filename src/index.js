@@ -148,13 +148,18 @@ export default {
           message: "Initial editor account created"
         }, 201);
 
-      } catch (error) {
-        if (error.message?.includes("UNIQUE constraint failed")) {
-          return json({ error: "Email already registered" }, 409);
-        }
+     } catch (error) {
+  console.error("Editor setup failed:", error);
 
-        return json({ error: "Editor setup failed" }, 500);
-      }
+  if (error.message?.includes("UNIQUE constraint failed")) {
+    return json({ error: "Email already registered" }, 409);
+  }
+
+  return json({
+    error: "Editor setup failed",
+    detail: error.message
+  }, 500);
+}
     }
 
     return env.ASSETS.fetch(request);
