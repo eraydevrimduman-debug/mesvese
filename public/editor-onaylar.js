@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const result = await response.json();
 
-    if (result.user.role !== 'editor') {
+    if (!result.user || result.user.role !== 'editor') {
       document.body.textContent = 'Bu sayfaya erişim yetkiniz yok.';
       return false;
     }
@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function loadPosts() {
     list.textContent = 'Yazılar yükleniyor...';
+    message.textContent = '';
 
     try {
       const response = await fetch('/api/editor/posts?status=pending', {
@@ -37,7 +38,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         throw new Error(result.error || 'Yazılar alınamadı.');
       }
 
-      const posts = result.posts || [];
+      const posts = Array.isArray(result)
+        ? result
+        : (result.posts || []);
+
       list.replaceChildren();
 
       if (posts.length === 0) {
@@ -54,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         category.textContent = post.category || 'Meseleler';
 
         const title = document.createElement('h2');
-        title.textContent = post.title;
+        title.textContent = post.title || 'Başlıksız';
 
         const excerpt = document.createElement('p');
         excerpt.textContent = post.excerpt || '';
@@ -63,11 +67,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         author.textContent = 'Yazar: ' + (post.author_name || 'Bilinmiyor');
 
         const body = document.createElement('p');
-        body.textContent = post.body;
+        body.textContent = post.body || '';
         body.style.whiteSpace = 'pre-wrap';
 
         const noteLabel = document.createElement('label');
-        noteLabel.textContent = 'Editör notu / düzeltme açıklaması';
+        noteLabel.textContent = 'Editör notu / açıklaması';
 
         const note = document.createElement('textarea');
         note.rows = 3;
@@ -92,6 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             message.textContent = 'Düzeltme isteği için editör notu yazmalısın.';
             return;
           }
+
           updatePost(post.id, 'draft', note.value);
         });
 
@@ -103,6 +108,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             message.textContent = 'Reddetme gerekçesini yazmalısın.';
             return;
           }
+
           updatePost(post.id, 'rejected', note.value);
         });
 
@@ -120,12 +126,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     message.textContent = 'İşlem yapılıyor...';
 
     try {
-      const response = await fetch('/api/editor/posts/' + encodeURIComponent(id), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ status, editor_note })
-      });
+      const response = await fetch(
+        '/api/editor/posts/' + encodeURIComponent(id),
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ status, editor_note })
+        }
+      );
 
       const result = await response.json();
 
@@ -149,3 +158,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     message.textContent = error.message;
   }
 });
+
