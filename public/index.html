@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Mesvese — Meseleler, vesveseler ve diğer şeyler. Bağımsız deneme ve düşünce yayını.">
-  <meta name="theme-color" content="#f3efe7">
+  <meta name="theme-color" content="#FAF9F6">
   <title>Mesvese — Meseleler, vesveseler ve diğer şeyler</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -18,40 +18,81 @@
     <nav aria-label="Ana menü">
       <a href="#meseleler">Meseleler</a>
       <a href="#vesveseler">Vesveseler</a>
+      <a href="#diger">Diğer</a>
       <a href="#hakkinda">Hakkında</a>
     </nav>
+
+    <form class="site-search" action="/" method="get" role="search">
+      <input
+        type="search"
+        name="q"
+        placeholder="Yazılarda ara..."
+        aria-label="Yazılarda ara"
+      >
+      <button type="submit" aria-label="Ara">⌕</button>
+    </form>
   </header>
 
   <main>
 
-    <section class="hero">
-      <p class="eyebrow">BAĞIMSIZ BİR DÜŞÜNCE YAYINI</p>
+    <section class="home-layout">
 
-      <h1>
-        Her meselenin<br>
-        bir <em>vesvesesi</em> vardır.
-      </h1>
+      <aside class="home-sidebar">
 
-      <p class="intro">
-        Meseleler, vesveseler ve diğer şeyler.<br>
-        Düşünmek, itiraz etmek ve bazen yalnızca iyi bir soru sormak için.
-      </p>
+        <p class="eyebrow">MESVESE</p>
 
-      <a class="text-link" href="#son-yazilar">
-        Yazılara göz at <span>↘</span>
-      </a>
-    </section>
+        <h2>Bir meseleye dahil ol.</h2>
 
-    <section class="latest" id="son-yazilar">
-      <div class="section-heading">
-        <p class="eyebrow">MESVESE'DEN</p>
-        <h2>Son yazılar</h2>
-      </div>
+        <p class="intro">
+          Düşüncelerini paylaşmak, itiraz etmek
+          ve sözcüklerini yayımlamak için.
+        </p>
 
-      <div id="posts" class="post-list" aria-live="polite"></div>
+        <div class="sidebar-account">
+          <a class="sidebar-link" href="/giris">Giriş yap</a>
+          <a class="sidebar-register" href="/kayit">Kayıt ol</a>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <p class="eyebrow">YAYIN</p>
+
+        <a href="#meseleler">Meseleler</a>
+        <a href="#vesveseler">Vesveseler</a>
+        <a href="#diger">Diğer</a>
+        <a href="#hakkinda">Hakkında</a>
+
+        <div class="sidebar-note">
+          <p>
+            Her meselenin bir vesvesesi vardır.
+          </p>
+        </div>
+
+      </aside>
+
+      <section class="home-feed" id="son-yazilar">
+
+        <div class="feed-heading">
+          <div>
+            <p class="eyebrow">BAĞIMSIZ BİR DÜŞÜNCE YAYINI</p>
+            <h1>Son yazılar</h1>
+          </div>
+
+          <span class="feed-description">
+            Meseleler, vesveseler ve diğer şeyler.
+          </span>
+        </div>
+
+        <div id="posts" class="post-list" aria-live="polite">
+          <p>Yazılar yükleniyor...</p>
+        </div>
+
+      </section>
+
     </section>
 
     <section class="manifesto" id="hakkinda">
+
       <p class="eyebrow">BU NEDİR?</p>
 
       <p class="manifesto-text">
@@ -63,6 +104,7 @@
         Mesvese; düşüncelerin, itirazların ve sözcüklerin
         buluştuğu bağımsız bir yayın alanıdır.
       </p>
+
     </section>
 
   </main>
