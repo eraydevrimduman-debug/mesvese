@@ -1,72 +1,49 @@
-document.addEventListener("DOMContentLoaded", async () => {
-  const authorName = document.getElementById("authorName");
-  const authorBio = document.getElementById("authorBio");
-  const authorPosts = document.getElementById("authorPosts");
 
-  const params = new URLSearchParams(window.location.search);
-  const authorId = params.get("id");
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Mesvese - Bağımsız yazı ve düşünce platformu">
+  <meta name="theme-color" content="#F7F3EB">
+  <title>Yazı | Mesvese</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
 
-  if (!authorId) {
-    authorName.textContent = "Yazar bulunamadı";
-    authorPosts.textContent = "Geçerli bir yazar profili belirtilmedi.";
-    return;
-  }
+  <header class="site-header">
+    <a href="/" class="logo">MESVESE</a>
+    <nav class="main-nav">
+      <a href="/">Ana Sayfa</a>
+      <a href="/#meseleler">Meseleler</a>
+      <a href="/#vesveseler">Vesveseler</a>
+      <a href="/#hakkinda">Hakkında</a>
+    </nav>
+  </header>
 
-  try {
-    const response = await fetch(
-      `/api/authors/${encodeURIComponent(authorId)}`
-    );
+  <main class="article-page">
+    <article class="article-content">
+      <div id="article-category" class="category"></div>
 
-    if (!response.ok) {
-      throw new Error("Yazar profili bulunamadı.");
-    }
+      <h1 id="article-title">Yazı yükleniyor...</h1>
 
-    const result = await response.json();
+      <div class="article-meta">
+        <span id="article-author"></span>
+        <span id="article-date"></span>
+      </div>
 
-    authorName.textContent = result.author.name;
-    authorBio.textContent =
-      result.author.bio || "Bu yazar henüz biyografisini paylaşmadı.";
+      <div id="article-body" class="article-body"></div>
 
-    document.title = `${result.author.name} | Mesvese`;
+      <p id="article-message" role="status"></p>
 
-    authorPosts.replaceChildren();
+      <a href="/" class="back-link">← Ana sayfaya dön</a>
+    </article>
+  </main>
 
-    if (!result.posts || result.posts.length === 0) {
-      authorPosts.textContent = "Bu yazarın henüz yayımlanmış yazısı bulunmuyor.";
-      authorPosts.className = "author-empty";
-      return;
-    }
+  <footer class="site-footer">
+    <p>© <span id="year"></span> Mesvese</p>
+  </footer>
 
-    result.posts.forEach(post => {
-      const article = document.createElement("article");
-      article.className = "author-post";
-
-      const meta = document.createElement("div");
-      meta.className = "author-post-meta";
-
-      const date = post.published_at
-        ? new Date(post.published_at).toLocaleDateString("tr-TR")
-        : "";
-
-      meta.textContent = `${post.category} · ${date}`;
-
-      const title = document.createElement("h3");
-      const link = document.createElement("a");
-
-      link.href = `/yazi.html?slug=${encodeURIComponent(post.slug)}`;
-      link.textContent = post.title;
-
-      title.appendChild(link);
-
-      const excerpt = document.createElement("p");
-      excerpt.textContent = post.excerpt || "";
-
-      article.append(meta, title, excerpt);
-      authorPosts.appendChild(article);
-    });
-
-  } catch (error) {
-    authorName.textContent = "Profil yüklenemedi";
-    authorPosts.textContent = error.message;
-  }
-});
+  <script src="/yazi.js?v=2"></script>
+</body>
+</html>
