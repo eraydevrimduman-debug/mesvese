@@ -22,7 +22,36 @@
     <section class="account-heading">
       <p class="eyebrow">KİŞİSEL ALANIN</p>
       <h1>Merhaba, <em id="userName">...</em></h1>
-      <p class="intro">Yazılarını ve editör değerlendirmelerini buradan takip edebilirsin.</p>
+      <p class="intro">Yazılarını, profilini ve editör değerlendirmelerini buradan yönetebilirsin.</p>
+    </section>
+
+    <section class="account-section">
+      <div class="section-heading">
+        <h2>Yazar Profilim</h2>
+      </div>
+
+      <form id="profileForm" class="profile-form">
+        <label for="profileName">Görünen ad</label>
+        <input
+          type="text"
+          id="profileName"
+          name="name"
+          maxlength="100"
+          required
+        >
+
+        <label for="profileBio">Kısa biyografi</label>
+        <textarea
+          id="profileBio"
+          name="bio"
+          rows="5"
+          maxlength="500"
+          placeholder="Kendinden ve yazılarından kısaca bahset..."
+        ></textarea>
+
+        <button type="submit">Profili Kaydet</button>
+        <p id="profileMessage" role="status"></p>
+      </form>
     </section>
 
     <section class="account-section">
@@ -41,3 +70,4 @@
   <script src="/account.js" defer></script>
 </body>
 </html>
+
