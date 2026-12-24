@@ -1,44 +1,59 @@
 
-async function hashPassword(password, salt) {
-  try {
-    const key = await crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(password),
-      { name: "PBKDF2" },
-      false,
-      ["deriveBits"]
-    );
+const ITERATIONS = 100000;
+const SESSION_DAYS = 7;
 
-    const bits = await crypto.subtle.deriveBits(
-      {
-        name: "PBKDF2",
-        salt: salt,
-        iterations: 100000,
-        hash: "SHA-256"
-      },
-      key,
-      256
-    );
+const COOKIE_NAME = "mesvese_session";
 
-    return Array.from(new Uint8Array(bits))
-      .map(b => b.toString(16).padStart(2, "0"))
-      .join("");
-
-  } catch (error) {
-    console.error("PASSWORD HASH ERROR", {
-      name: error.name,
-      message: error.message,
-      stack: error.stack
-    });
-
-    throw error;
-  }
+function json(data, status = 200, headers = {}) {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      ...headers
+    }
+  });
 }
 
-function toHex(bytes) {
+function hex(bytes) {
   return Array.from(bytes)
     .map(b => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+function randomToken() {
+  return hex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function sha256(value) {
+  const result = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value)
+  );
+
+  return hex(new Uint8Array(result));
+}
+
+async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: ITERATIONS,
+      hash: "SHA-256"
+    },
+    key,
+    256
+  );
+
+  return hex(new Uint8Array(bits));
 }
 
 function safeEqual(a, b) {
@@ -50,175 +65,609 @@ function safeEqual(a, b) {
   const length = Math.max(a.length, b.length);
 
   for (let i = 0; i < length; i++) {
-    diff |=
-      (a.charCodeAt(i) || 0) ^
-      (b.charCodeAt(i) || 0);
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   }
 
   return diff === 0;
 }
 
-function json(data, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "no-store"
+function getCookie(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+
+  for (const part of cookie.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+
+    if (key === name) {
+      return value.join("=");
     }
-  });
+  }
+
+  return null;
+}
+
+function sessionCookie(token) {
+  return `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+}
+
+function clearCookie() {
+  return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+function slugify(value) {
+  return value
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ğ/g, "g")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ç/g, "c")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+}
+
+function validOrigin(request) {
+  return [
+    "https://mesvese.com",
+    "https://www.mesvese.com"
+  ].includes(request.headers.get("Origin"));
+}
+
+async function readJSON(request) {
+  if (!request.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("JSON_REQUIRED");
+  }
+
+  return request.json();
+}
+
+async function getUser(request, env) {
+  const token = getCookie(request, COOKIE_NAME);
+
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) {
+    return null;
+  }
+
+  const tokenHash = await sha256(token);
+
+  const session = await env.DB.prepare(`
+    SELECT
+      users.id,
+      users.name,
+      users.email,
+      users.role,
+      users.status
+    FROM sessions
+    JOIN users ON users.id = sessions.user_id
+    WHERE sessions.token_hash = ?
+      AND sessions.expires_at > ?
+      AND users.status = 'active'
+  `).bind(
+    tokenHash,
+    new Date().toISOString()
+  ).first();
+
+  return session || null;
+}
+
+async function createSession(user, env) {
+  const token = randomToken();
+  const tokenHash = await sha256(token);
+
+  const expires = new Date(
+    Date.now() + SESSION_DAYS * 86400000
+  ).toISOString();
+
+  await env.DB.prepare(`
+    INSERT INTO sessions (token_hash, user_id, expires_at)
+    VALUES (?, ?, ?)
+  `).bind(
+    tokenHash,
+    user.id,
+    expires
+  ).run();
+
+  return token;
+}
+
+function requireEditor(user) {
+  return user && user.role === "editor";
+}
+
+async function api(request, env, url) {
+  const path = url.pathname;
+  const method = request.method;
+
+  // PUBLIC HEALTH CHECK
+  if (path === "/api/health" && method === "GET") {
+    try {
+      const result = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+      ).all();
+
+      return json({
+        status: "ok",
+        service: "Mesvese",
+        database: "connected",
+        tables: result.results.map(row => row.name)
+      });
+    } catch (error) {
+      console.error("Health check:", error);
+      return json({ error: "Database unavailable" }, 500);
+    }
+  }
+
+  // PUBLIC PUBLISHED POSTS
+  if (path === "/api/posts" && method === "GET") {
+    const result = await env.DB.prepare(`
+      SELECT
+        posts.id,
+        posts.title,
+        posts.slug,
+        posts.category,
+        posts.excerpt,
+        posts.body,
+        posts.published_at,
+        users.name AS author_name
+      FROM posts
+      JOIN users ON users.id = posts.author_id
+      WHERE posts.status = 'published'
+      ORDER BY posts.published_at DESC
+    `).all();
+
+    return json(result.results);
+  }
+
+  // PUBLIC SINGLE POST
+  if (path.startsWith("/api/posts/") && method === "GET") {
+    const slug = decodeURIComponent(path.slice("/api/posts/".length));
+
+    const post = await env.DB.prepare(`
+      SELECT
+        posts.id,
+        posts.title,
+        posts.slug,
+        posts.category,
+        posts.excerpt,
+        posts.body,
+        posts.published_at,
+        users.name AS author_name
+      FROM posts
+      JOIN users ON users.id = posts.author_id
+      WHERE posts.slug = ?
+        AND posts.status = 'published'
+    `).bind(slug).first();
+
+    if (!post) {
+      return json({ error: "Post not found" }, 404);
+    }
+
+    return json(post);
+  }
+
+  // REGISTRATION
+  if (path === "/api/auth/register" && method === "POST") {
+    if (!validOrigin(request)) {
+      return json({ error: "Invalid origin" }, 403);
+    }
+
+    try {
+      const data = await readJSON(request);
+
+      const name = String(data.name || "").trim();
+      const email = String(data.email || "").trim().toLowerCase();
+      const password = String(data.password || "");
+
+      if (
+        name.length < 2 ||
+        name.length > 100 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        email.length > 254 ||
+        password.length < 12 ||
+        password.length > 128
+      ) {
+        return json({
+          error: "Invalid name, email or password"
+        }, 400);
+      }
+
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const passwordSalt = hex(salt);
+      const passwordHash = await hashPassword(password, salt);
+
+      const userId = crypto.randomUUID();
+
+      await env.DB.prepare(`
+        INSERT INTO users (
+          id, name, email, password_hash,
+          password_salt, role, status
+        )
+        VALUES (?, ?, ?, ?, ?, 'author', 'active')
+      `).bind(
+        userId,
+        name,
+        email,
+        passwordHash,
+        passwordSalt
+      ).run();
+
+      return json({
+        status: "created",
+        message: "Account created"
+      }, 201);
+
+    } catch (error) {
+      if (error.message?.includes("UNIQUE constraint failed")) {
+        return json({ error: "Email already registered" }, 409);
+      }
+
+      if (error.message === "JSON_REQUIRED") {
+        return json({ error: "JSON required" }, 415);
+      }
+
+      console.error("Registration failed:", error);
+      return json({ error: "Registration failed" }, 500);
+    }
+  }
+
+  // LOGIN
+  if (path === "/api/auth/login" && method === "POST") {
+    if (!validOrigin(request)) {
+      return json({ error: "Invalid origin" }, 403);
+    }
+
+    try {
+      const data = await readJSON(request);
+
+      const email = String(data.email || "").trim().toLowerCase();
+      const password = String(data.password || "");
+
+      if (!email || !password) {
+        return json({ error: "Email and password required" }, 400);
+      }
+
+      const user = await env.DB.prepare(`
+        SELECT id, name, email, password_hash,
+               password_salt, role, status
+        FROM users
+        WHERE email = ?
+      `).bind(email).first();
+
+      if (!user || user.status !== "active") {
+        return json({ error: "Invalid email or password" }, 401);
+      }
+
+      const salt = new Uint8Array(
+        user.password_salt.match(/.{2}/g).map(v => parseInt(v, 16))
+      );
+
+      const passwordHash = await hashPassword(password, salt);
+
+      if (!safeEqual(passwordHash, user.password_hash)) {
+        return json({ error: "Invalid email or password" }, 401);
+      }
+
+      const token = await createSession(user, env);
+
+      return json({
+        status: "ok",
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role
+        }
+      }, 200, {
+        "Set-Cookie": sessionCookie(token)
+      });
+
+    } catch (error) {
+      if (error.message === "JSON_REQUIRED") {
+        return json({ error: "JSON required" }, 415);
+      }
+
+      console.error("Login failed:", error);
+      return json({ error: "Login failed" }, 500);
+    }
+  }
+
+  // CURRENT USER
+  if (path === "/api/auth/me" && method === "GET") {
+    const user = await getUser(request, env);
+
+    if (!user) {
+      return json({ user: null }, 200);
+    }
+
+    return json({
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  }
+
+  // LOGOUT
+  if (path === "/api/auth/logout" && method === "POST") {
+    if (!validOrigin(request)) {
+      return json({ error: "Invalid origin" }, 403);
+    }
+
+    const token = getCookie(request, COOKIE_NAME);
+
+    if (token && /^[a-f0-9]{64}$/.test(token)) {
+      await env.DB.prepare(
+        "DELETE FROM sessions WHERE token_hash = ?"
+      ).bind(await sha256(token)).run();
+    }
+
+    return json({ status: "logged_out" }, 200, {
+      "Set-Cookie": clearCookie()
+    });
+  }
+
+  // AUTHENTICATED ROUTES
+  const user = await getUser(request, env);
+
+  // USER PROFILE
+  if (path === "/api/account" && method === "GET") {
+    if (!user) return json({ error: "Unauthorized" }, 401);
+
+    return json({
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  }
+
+  // USER'S OWN POSTS
+  if (path === "/api/my/posts" && method === "GET") {
+    if (!user) return json({ error: "Unauthorized" }, 401);
+
+    const result = await env.DB.prepare(`
+      SELECT id, title, slug, category, excerpt,
+             status, editor_note, published_at,
+             created_at, updated_at
+      FROM posts
+      WHERE author_id = ?
+      ORDER BY updated_at DESC
+    `).bind(user.id).all();
+
+    return json(result.results);
+  }
+
+  // SUBMIT POST FOR REVIEW
+  if (path === "/api/posts" && method === "POST") {
+    if (!user) return json({ error: "Unauthorized" }, 401);
+    if (!validOrigin(request)) return json({ error: "Invalid origin" }, 403);
+
+    try {
+      const data = await readJSON(request);
+
+      const title = String(data.title || "").trim();
+      const category = String(data.category || "Meseleler");
+      const excerpt = String(data.excerpt || "").trim();
+      const body = String(data.body || "").trim();
+
+      if (
+        title.length < 3 ||
+        title.length > 200 ||
+        body.length < 50 ||
+        body.length > 100000 ||
+        excerpt.length > 500 ||
+        !["Meseleler", "Vesveseler", "Diğer"].includes(category)
+      ) {
+        return json({ error: "Invalid post data" }, 400);
+      }
+
+      const id = crypto.randomUUID();
+      const baseSlug = slugify(title) || "yazi";
+      const slug = `${baseSlug}-${id.slice(0, 8)}`;
+
+      await env.DB.prepare(`
+        INSERT INTO posts (
+          id, author_id, title, slug,
+          category, excerpt, body, status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+      `).bind(
+        id,
+        user.id,
+        title,
+        slug,
+        category,
+        excerpt,
+        body
+      ).run();
+
+      return json({
+        status: "pending",
+        message: "Your post has been submitted for editorial review",
+        id
+      }, 201);
+
+    } catch (error) {
+      if (error.message === "JSON_REQUIRED") {
+        return json({ error: "JSON required" }, 415);
+      }
+
+      console.error("Post submission failed:", error);
+      return json({ error: "Post submission failed" }, 500);
+    }
+  }
+
+  // EDITOR ROUTES
+  if (path.startsWith("/api/editor/")) {
+    if (!requireEditor(user)) {
+      return json({ error: "Editor access required" }, 403);
+    }
+
+    // LIST POSTS FOR REVIEW
+    if (path === "/api/editor/posts" && method === "GET") {
+      const status = url.searchParams.get("status");
+
+      const allowedStatuses = [
+        "pending", "published", "draft", "rejected"
+      ];
+
+      if (status && !allowedStatuses.includes(status)) {
+        return json({ error: "Invalid status" }, 400);
+      }
+
+      const result = status
+        ? await env.DB.prepare(`
+            SELECT posts.*, users.name AS author_name,
+                   users.email AS author_email
+            FROM posts
+            JOIN users ON users.id = posts.author_id
+            WHERE posts.status = ?
+            ORDER BY posts.created_at ASC
+          `).bind(status).all()
+        : await env.DB.prepare(`
+            SELECT posts.*, users.name AS author_name,
+                   users.email AS author_email
+            FROM posts
+            JOIN users ON users.id = posts.author_id
+            ORDER BY posts.created_at DESC
+          `).all();
+
+      return json(result.results);
+    }
+
+    // REVIEW / PUBLISH / REJECT / REQUEST REVISION
+    const postMatch = path.match(/^\/api\/editor\/posts\/([^/]+)$/);
+
+    if (postMatch && method === "PATCH") {
+      if (!validOrigin(request)) {
+        return json({ error: "Invalid origin" }, 403);
+      }
+
+      try {
+        const id = decodeURIComponent(postMatch[1]);
+        const data = await readJSON(request);
+
+        const status = String(data.status || "");
+        const editorNote = String(data.editor_note || "").trim();
+
+        if (!["published", "rejected", "draft"].includes(status)) {
+          return json({ error: "Invalid status" }, 400);
+        }
+
+        const post = await env.DB.prepare(
+          "SELECT id FROM posts WHERE id = ?"
+        ).bind(id).first();
+
+        if (!post) {
+          return json({ error: "Post not found" }, 404);
+        }
+
+        await env.DB.prepare(`
+          UPDATE posts
+          SET status = ?,
+              editor_note = ?,
+              published_at = CASE
+                WHEN ? = 'published' THEN COALESCE(published_at, ?)
+                ELSE NULL
+              END,
+              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+          WHERE id = ?
+        `).bind(
+          status,
+          editorNote,
+          status,
+          new Date().toISOString(),
+          id
+        ).run();
+
+        return json({
+          status: "updated",
+          post_id: id
+        });
+
+      } catch (error) {
+        if (error.message === "JSON_REQUIRED") {
+          return json({ error: "JSON required" }, 415);
+        }
+
+        console.error("Post review failed:", error);
+        return json({ error: "Post review failed" }, 500);
+      }
+    }
+
+    // DELETE POST
+    const deleteMatch = path.match(/^\/api\/editor\/posts\/([^/]+)$/);
+
+    if (deleteMatch && method === "DELETE") {
+      if (!validOrigin(request)) {
+        return json({ error: "Invalid origin" }, 403);
+      }
+
+      await env.DB.prepare(
+        "DELETE FROM posts WHERE id = ?"
+      ).bind(decodeURIComponent(deleteMatch[1])).run();
+
+      return json({ status: "deleted" });
+    }
+
+    // USER MANAGEMENT
+    if (path === "/api/editor/users" && method === "GET") {
+      const result = await env.DB.prepare(`
+        SELECT id, name, email, role, status, created_at
+        FROM users
+        ORDER BY created_at DESC
+      `).all();
+
+      return json(result.results);
+    }
+
+    return json({ error: "Not found" }, 404);
+  }
+
+  return null;
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // HEALTH CHECK
-    if (url.pathname === "/api/health") {
+    if (url.pathname.startsWith("/api/")) {
       try {
-        const result = await env.DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
-        ).all();
+        const response = await api(request, env, url);
 
-        return json({
-          status: "ok",
-          service: "Mesvese",
-          database: "connected",
-          tables: result.results.map(row => row.name)
-        });
+        if (response) return response;
+
+        return json({ error: "Not found" }, 404);
 
       } catch (error) {
-        console.error("Health check failed:", error);
-        return json({
-          status: "error"
-        }, 500);
+        console.error("API error:", error);
+        return json({ error: "Internal server error" }, 500);
       }
     }
 
-    // INITIAL EDITOR SETUP
-    if (url.pathname === "/api/setup/editor") {
+    const pageRoutes = {
+      "/giris": "/giris.html",
+      "/kayit": "/kayit.html",
+      "/hesabim": "/hesabim.html",
+      "/yazi-gonder": "/yazi-gonder.html",
+      "/editor": "/editor.html",
+      "/editor/onaylar": "/editor-onaylar.html"
+    };
 
-      if (request.method !== "POST") {
-        return json({
-          error: "Method not allowed"
-        }, 405);
-      }
+    const assetPath = pageRoutes[url.pathname];
 
-      const allowedOrigins = [
-        "https://mesvese.com",
-        "https://www.mesvese.com"
-      ];
-
-      if (!allowedOrigins.includes(request.headers.get("Origin"))) {
-        return json({
-          error: "Invalid origin"
-        }, 403);
-      }
-
-      if (!env.SETUP_SECRET) {
-        return json({
-          error: "Setup is not configured"
-        }, 503);
-      }
-
-      if (!request.headers.get("content-type")?.includes("application/json")) {
-        return json({
-          error: "JSON required"
-        }, 415);
-      }
-
-      const suppliedSecret = request.headers.get("x-setup-secret");
-
-      if (!safeEqual(suppliedSecret, env.SETUP_SECRET)) {
-        return json({
-          error: "Invalid setup key"
-        }, 403);
-      }
-
-      try {
-        const data = await request.json();
-
-        const name = String(data.name || "").trim();
-        const email = String(data.email || "").trim().toLowerCase();
-        const password = String(data.password || "");
-
-        if (
-          name.length < 2 ||
-          name.length > 100 ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-          email.length > 254 ||
-          password.length < 12 ||
-          password.length > 128
-        ) {
-          return json({
-            error: "Invalid name, email or password"
-          }, 400);
-        }
-
-        // Generate password salt
-        const salt = crypto.getRandomValues(
-          new Uint8Array(16)
-        );
-
-        const passwordSalt = toHex(salt);
-
-        // Hash password
-        const passwordHash = await hashPassword(
-          password,
-          salt
-        );
-
-        const userId = crypto.randomUUID();
-
-        // Create only one initial editor
-        const result = await env.DB.prepare(`
-          INSERT INTO users (
-            id,
-            name,
-            email,
-            password_hash,
-            password_salt,
-            role,
-            status
-          )
-          SELECT ?, ?, ?, ?, ?, 'editor', 'active'
-          WHERE NOT EXISTS (
-            SELECT 1 FROM users WHERE role = 'editor'
-          )
-        `).bind(
-          userId,
-          name,
-          email,
-          passwordHash,
-          passwordSalt
-        ).run();
-
-        if (result.meta.changes !== 1) {
-          return json({
-            error: "Initial editor setup is already completed"
-          }, 403);
-        }
-
-        return json({
-          status: "created",
-          message: "Initial editor account created"
-        }, 201);
-
-      } catch (error) {
-        console.error("Editor setup failed:", error);
-
-        if (error.message?.includes("UNIQUE constraint failed")) {
-          return json({
-            error: "Email already registered"
-          }, 409);
-        }
-
-        return json({
-          error: "Editor setup failed",
-          detail: error.message
-        }, 500);
-      }
+    if (assetPath) {
+      const assetURL = new URL(assetPath, url.origin);
+      return env.ASSETS.fetch(new Request(assetURL, request));
     }
 
-    // STATIC ASSETS
     return env.ASSETS.fetch(request);
   }
 };
