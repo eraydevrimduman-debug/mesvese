@@ -726,3 +726,87 @@ select:focus {
     padding: 0 22px;
   }
 }
+
+/* Ana sayfa yeni yayın düzeni */
+
+.sidebar-account {
+  margin: 24px 0;
+}
+
+.sidebar-link,
+.sidebar-register {
+  display: block;
+  padding: 11px 14px;
+  margin-bottom: 9px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.sidebar-link {
+  border: 1px solid var(--line);
+}
+
+.sidebar-register {
+  background: var(--wine);
+  border: 1px solid var(--wine);
+  color: white;
+}
+
+.sidebar-register:hover {
+  background: var(--wine-dark);
+}
+
+.sidebar-divider {
+  border-top: 1px solid var(--line);
+  margin: 25px 0;
+}
+
+.sidebar-note {
+  margin-top: 35px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-style: italic;
+}
+
+.feed-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.feed-heading h1 {
+  font-size: 38px;
+  margin: 8px 0 0;
+}
+
+.feed-heading .eyebrow {
+  margin: 0;
+}
+
+.feed-description {
+  color: var(--muted);
+  font-size: 12px;
+  padding-bottom: 5px;
+}
+
+@media (max-width: 760px) {
+  .feed-heading {
+    display: block;
+  }
+
+  .feed-heading h1 {
+    font-size: 32px;
+  }
+
+  .feed-description {
+    display: block;
+    margin-top: 8px;
+  }
+}
