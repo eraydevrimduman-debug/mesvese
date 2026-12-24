@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F7F3EB">
+  <title>Yazar | Mesvese</title>
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    .author-page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 80px 24px;
+    }
+
+    .author-intro {
+      border-bottom: 1px solid #D8CDBD;
+      padding-bottom: 42px;
+      margin-bottom: 42px;
+    }
+
+    .author-label {
+      color: #852F40;
+      letter-spacing: 3px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .author-name {
+      font-family: Georgia, serif;
+      font-size: clamp(38px, 7vw, 64px);
+      line-height: 1.1;
+      margin: 20px 0;
+      color: #211B1B;
+    }
+
+    .author-bio {
+      max-width: 650px;
+      font-size: 18px;
+      line-height: 1.8;
+      color: #625A54;
+      white-space: pre-wrap;
+    }
+
+    .author-posts-title {
+      font-family: Georgia, serif;
+      font-size: 30px;
+      margin-bottom: 28px;
+    }
+
+    .author-post {
+      padding: 25px 0;
+      border-bottom: 1px solid #D8CDBD;
+    }
+
+    .author-post a {
+      color: #211B1B;
+      text-decoration: none;
+    }
+
+    .author-post a:hover {
+      color: #852F40;
+    }
+
+    .author-post h3 {
+      font-family: Georgia, serif;
+      font-size: 25px;
+      margin: 10px 0;
+    }
+
+    .author-post p {
+      line-height: 1.7;
+      color: #625A54;
+    }
+
+    .author-post-meta {
+      color: #852F40;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .author-empty {
+      color: #625A54;
+      padding: 25px 0;
+    }
+
+    @media (max-width: 600px) {
+      .author-page {
+        padding: 48px 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/">MESVESE<span>.</span></a>
+
+    <nav>
+      <a href="/">Ana Sayfa</a>
+      <a href="/#meseleler">Meseleler</a>
+      <a href="/#vesveseler">Vesveseler</a>
+      <a href="/hesabim">Hesabım</a>
+    </nav>
+  </header>
+
+  <main class="author-page">
+    <section class="author-intro">
+      <p class="author-label">MESVESE YAZARLARI</p>
+      <h1 class="author-name" id="authorName">Yazar yükleniyor...</h1>
+      <p class="author-bio" id="authorBio"></p>
+    </section>
+
+    <section>
+      <h2 class="author-posts-title">Yayımlanmış Yazıları</h2>
+      <div id="authorPosts">
+        Yazılar yükleniyor...
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>MESVESE. Düşüncenin ve sözcüklerin alanı.</p>
+  </footer>
+
+  <script src="/yazar.js" defer></script>
+</body>
+</html>
