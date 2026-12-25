@@ -1,3 +1,4 @@
+
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const COOKIE_NAME = "mesvese_session";
@@ -167,6 +168,12 @@ async function api(request, env, url) {
   const path = url.pathname;
   const method = request.method;
 
+  const visitorHeader = request.headers.get("X-Visitor-ID") || "";
+  const visitorId =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(visitorHeader)
+      ? visitorHeader
+      : "";
+
   // PUBLIC HEALTH CHECK
   if (path === "/api/health" && method === "GET") {
     try {
@@ -186,7 +193,7 @@ async function api(request, env, url) {
     }
   }
 
-  // PUBLIC PUBLISHED POSTS (latest first)
+  // PUBLIC PUBLISHED POSTS
   if (path === "/api/posts" && method === "GET") {
     const category = url.searchParams.get("category");
 
@@ -209,15 +216,22 @@ async function api(request, env, url) {
         users.id AS author_id,
         users.name AS author_name,
         (
-          SELECT COUNT(*)
-          FROM post_likes
-          WHERE post_likes.post_id = posts.id
+          (SELECT COUNT(*) FROM post_likes
+           WHERE post_likes.post_id = posts.id) +
+          (SELECT COUNT(*) FROM guest_post_likes
+           WHERE guest_post_likes.post_id = posts.id)
         ) AS like_count,
-        EXISTS(
-          SELECT 1
-          FROM post_likes
-          WHERE post_likes.post_id = posts.id
-            AND post_likes.user_id = ?
+        (
+          EXISTS(
+            SELECT 1 FROM post_likes
+            WHERE post_likes.post_id = posts.id
+              AND post_likes.user_id = ?
+          )
+          OR EXISTS(
+            SELECT 1 FROM guest_post_likes
+            WHERE guest_post_likes.post_id = posts.id
+              AND guest_post_likes.visitor_id = ?
+          )
         ) AS liked_by_me
       FROM posts
       JOIN users ON users.id = posts.author_id
@@ -229,11 +243,11 @@ async function api(request, env, url) {
           ${select}
           AND posts.category = ?
           ORDER BY posts.published_at DESC
-        `).bind(userId, category).all()
+        `).bind(userId, visitorId, category).all()
       : await env.DB.prepare(`
           ${select}
           ORDER BY posts.published_at DESC
-        `).bind(userId).all();
+        `).bind(userId, visitorId).all();
 
     return json(result.results);
   }
@@ -255,22 +269,29 @@ async function api(request, env, url) {
         users.id AS author_id,
         users.name AS author_name,
         (
-          SELECT COUNT(*)
-          FROM post_likes
-          WHERE post_likes.post_id = posts.id
+          (SELECT COUNT(*) FROM post_likes
+           WHERE post_likes.post_id = posts.id) +
+          (SELECT COUNT(*) FROM guest_post_likes
+           WHERE guest_post_likes.post_id = posts.id)
         ) AS like_count,
-        EXISTS(
-          SELECT 1
-          FROM post_likes
-          WHERE post_likes.post_id = posts.id
-            AND post_likes.user_id = ?
+        (
+          EXISTS(
+            SELECT 1 FROM post_likes
+            WHERE post_likes.post_id = posts.id
+              AND post_likes.user_id = ?
+          )
+          OR EXISTS(
+            SELECT 1 FROM guest_post_likes
+            WHERE guest_post_likes.post_id = posts.id
+              AND guest_post_likes.visitor_id = ?
+          )
         ) AS liked_by_me
       FROM posts
       JOIN users ON users.id = posts.author_id
       WHERE posts.status = 'published'
       ORDER BY like_count DESC, posts.published_at DESC
       LIMIT 10
-    `).bind(userId).all();
+    `).bind(userId, visitorId).all();
 
     return json(result.results);
   }
@@ -285,8 +306,8 @@ async function api(request, env, url) {
 
     const user = await getUser(request, env);
 
-    if (!user) {
-      return json({ error: "Unauthorized" }, 401);
+    if (!user && !visitorId) {
+      return json({ error: "Visitor ID required" }, 400);
     }
 
     const postId = decodeURIComponent(likeMatch[1]);
@@ -302,41 +323,73 @@ async function api(request, env, url) {
       return json({ error: "Post not found" }, 404);
     }
 
-    const existingLike = await env.DB.prepare(`
-      SELECT id
-      FROM post_likes
-      WHERE post_id = ?
-        AND user_id = ?
-    `).bind(postId, user.id).first();
-
     let liked;
 
-    if (existingLike) {
-      await env.DB.prepare(`
-        DELETE FROM post_likes
+    if (user) {
+      const existingLike = await env.DB.prepare(`
+        SELECT id
+        FROM post_likes
         WHERE post_id = ?
           AND user_id = ?
-      `).bind(postId, user.id).run();
+      `).bind(postId, user.id).first();
 
-      liked = false;
+      if (existingLike) {
+        await env.DB.prepare(`
+          DELETE FROM post_likes
+          WHERE post_id = ?
+            AND user_id = ?
+        `).bind(postId, user.id).run();
+
+        liked = false;
+      } else {
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO post_likes (id, post_id, user_id)
+          VALUES (?, ?, ?)
+        `).bind(
+          crypto.randomUUID(),
+          postId,
+          user.id
+        ).run();
+
+        liked = true;
+      }
     } else {
-      await env.DB.prepare(`
-        INSERT OR IGNORE INTO post_likes (id, post_id, user_id)
-        VALUES (?, ?, ?)
-      `).bind(
-        crypto.randomUUID(),
-        postId,
-        user.id
-      ).run();
+      const existingLike = await env.DB.prepare(`
+        SELECT id
+        FROM guest_post_likes
+        WHERE post_id = ?
+          AND visitor_id = ?
+      `).bind(postId, visitorId).first();
 
-      liked = true;
+      if (existingLike) {
+        await env.DB.prepare(`
+          DELETE FROM guest_post_likes
+          WHERE post_id = ?
+            AND visitor_id = ?
+        `).bind(postId, visitorId).run();
+
+        liked = false;
+      } else {
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO guest_post_likes
+            (id, post_id, visitor_id)
+          VALUES (?, ?, ?)
+        `).bind(
+          crypto.randomUUID(),
+          postId,
+          visitorId
+        ).run();
+
+        liked = true;
+      }
     }
 
     const count = await env.DB.prepare(`
-      SELECT COUNT(*) AS like_count
-      FROM post_likes
-      WHERE post_id = ?
-    `).bind(postId).first();
+      SELECT
+        (SELECT COUNT(*) FROM post_likes WHERE post_id = ?) +
+        (SELECT COUNT(*) FROM guest_post_likes WHERE post_id = ?)
+        AS like_count
+    `).bind(postId, postId).first();
 
     return json({
       liked,
@@ -364,15 +417,22 @@ async function api(request, env, url) {
         users.id AS author_id,
         users.name AS author_name,
         (
-          SELECT COUNT(*)
-          FROM post_likes
-          WHERE post_likes.post_id = posts.id
+          (SELECT COUNT(*) FROM post_likes
+           WHERE post_likes.post_id = posts.id) +
+          (SELECT COUNT(*) FROM guest_post_likes
+           WHERE guest_post_likes.post_id = posts.id)
         ) AS like_count,
-        EXISTS(
-          SELECT 1
-          FROM post_likes
-          WHERE post_likes.post_id = posts.id
-            AND post_likes.user_id = ?
+        (
+          EXISTS(
+            SELECT 1 FROM post_likes
+            WHERE post_likes.post_id = posts.id
+              AND post_likes.user_id = ?
+          )
+          OR EXISTS(
+            SELECT 1 FROM guest_post_likes
+            WHERE guest_post_likes.post_id = posts.id
+              AND guest_post_likes.visitor_id = ?
+          )
         ) AS liked_by_me
       FROM posts
       JOIN users ON users.id = posts.author_id
@@ -380,6 +440,7 @@ async function api(request, env, url) {
         AND posts.status = 'published'
     `).bind(
       currentUser?.id || "",
+      visitorId,
       slug
     ).first();
 
