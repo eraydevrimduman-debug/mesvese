@@ -168,6 +168,7 @@ async function api(request, env, url) {
   const path = url.pathname;
   const method = request.method;
 
+  // Misafir beğenileri için tarayıcı kimliği
   const visitorHeader = request.headers.get("X-Visitor-ID") || "";
   const visitorId =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(visitorHeader)
@@ -193,7 +194,7 @@ async function api(request, env, url) {
     }
   }
 
-  // PUBLIC PUBLISHED POSTS
+  // PUBLIC PUBLISHED POSTS (latest first)
   if (path === "/api/posts" && method === "GET") {
     const category = url.searchParams.get("category");
 
@@ -216,19 +217,23 @@ async function api(request, env, url) {
         users.id AS author_id,
         users.name AS author_name,
         (
-          (SELECT COUNT(*) FROM post_likes
+          (SELECT COUNT(*)
+           FROM post_likes
            WHERE post_likes.post_id = posts.id) +
-          (SELECT COUNT(*) FROM guest_post_likes
+          (SELECT COUNT(*)
+           FROM guest_post_likes
            WHERE guest_post_likes.post_id = posts.id)
         ) AS like_count,
         (
           EXISTS(
-            SELECT 1 FROM post_likes
+            SELECT 1
+            FROM post_likes
             WHERE post_likes.post_id = posts.id
               AND post_likes.user_id = ?
           )
           OR EXISTS(
-            SELECT 1 FROM guest_post_likes
+            SELECT 1
+            FROM guest_post_likes
             WHERE guest_post_likes.post_id = posts.id
               AND guest_post_likes.visitor_id = ?
           )
@@ -269,19 +274,23 @@ async function api(request, env, url) {
         users.id AS author_id,
         users.name AS author_name,
         (
-          (SELECT COUNT(*) FROM post_likes
+          (SELECT COUNT(*)
+           FROM post_likes
            WHERE post_likes.post_id = posts.id) +
-          (SELECT COUNT(*) FROM guest_post_likes
+          (SELECT COUNT(*)
+           FROM guest_post_likes
            WHERE guest_post_likes.post_id = posts.id)
         ) AS like_count,
         (
           EXISTS(
-            SELECT 1 FROM post_likes
+            SELECT 1
+            FROM post_likes
             WHERE post_likes.post_id = posts.id
               AND post_likes.user_id = ?
           )
           OR EXISTS(
-            SELECT 1 FROM guest_post_likes
+            SELECT 1
+            FROM guest_post_likes
             WHERE guest_post_likes.post_id = posts.id
               AND guest_post_likes.visitor_id = ?
           )
@@ -325,6 +334,7 @@ async function api(request, env, url) {
 
     let liked;
 
+    // Giriş yapmış kullanıcı
     if (user) {
       const existingLike = await env.DB.prepare(`
         SELECT id
@@ -354,6 +364,7 @@ async function api(request, env, url) {
         liked = true;
       }
     } else {
+      // Giriş yapmamış ziyaretçi
       const existingLike = await env.DB.prepare(`
         SELECT id
         FROM guest_post_likes
@@ -417,19 +428,23 @@ async function api(request, env, url) {
         users.id AS author_id,
         users.name AS author_name,
         (
-          (SELECT COUNT(*) FROM post_likes
+          (SELECT COUNT(*)
+           FROM post_likes
            WHERE post_likes.post_id = posts.id) +
-          (SELECT COUNT(*) FROM guest_post_likes
+          (SELECT COUNT(*)
+           FROM guest_post_likes
            WHERE guest_post_likes.post_id = posts.id)
         ) AS like_count,
         (
           EXISTS(
-            SELECT 1 FROM post_likes
+            SELECT 1
+            FROM post_likes
             WHERE post_likes.post_id = posts.id
               AND post_likes.user_id = ?
           )
           OR EXISTS(
-            SELECT 1 FROM guest_post_likes
+            SELECT 1
+            FROM guest_post_likes
             WHERE guest_post_likes.post_id = posts.id
               AND guest_post_likes.visitor_id = ?
           )
