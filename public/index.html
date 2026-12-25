@@ -1,18 +1,28 @@
+
 <!doctype html>
 <html lang="tr">
 <head>
-  <link rel="icon" type="image/png" href="/mesvese-favicon.png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Mesvese — Mesele, vesvese, kurmaca ve inceleme. Bağımsız düşünce ve edebiyat yayını.">
   <meta name="theme-color" content="#FAF9F6">
+
   <title>Mesvese — Meseleler, vesveseler ve diğer şeyler</title>
+
+  <link rel="icon" type="image/png" href="/mesvese-favicon.png">
   <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body>
 
 <header class="site-header">
-  <a class="wordmark" href="/">MESVESE<span>.</span></a>
+
+  <a class="brand-lockup" href="/" aria-label="Mesvese ana sayfa">
+    <img
+      src="/mesvese-logo.webp"
+      alt="Mesvese — Her şeyin bir mesele olduğu dünyada, düş kurmanın meselesi."
+    >
+  </a>
 
   <nav aria-label="Ana menü">
     <a href="/?category=Mesele">Mesele</a>
@@ -23,59 +33,77 @@
   </nav>
 
   <form class="site-search" action="/" method="get" role="search">
-    <input type="search" name="q" placeholder="Yazılarda ara..." aria-label="Yazılarda ara">
+    <input
+      type="search"
+      name="q"
+      placeholder="Yazılarda ara..."
+      aria-label="Yazılarda ara"
+    >
     <button type="submit" aria-label="Ara">⌕</button>
   </form>
+
 </header>
 
 <main>
-<section class="home-layout">
 
-  <section class="home-feed">
-    <div class="feed-heading">
-      <p class="eyebrow">SON YAYINLAR</p>
-      <h1>Son yazılar</h1>
-    </div>
-    <div id="latest-posts" class="post-list">
-      <p>Yazılar yükleniyor...</p>
-    </div>
+  <section class="home-layout">
+
+    <section class="home-feed">
+      <div class="feed-heading">
+        <p class="eyebrow">SON YAYINLAR</p>
+        <h1>Son yazılar</h1>
+      </div>
+
+      <div id="latest-posts" class="post-list">
+        <p>Yazılar yükleniyor...</p>
+      </div>
+    </section>
+
+    <section class="home-reader">
+      <div id="reader" class="reader">
+        <p>Bir yazı seçin.</p>
+      </div>
+    </section>
+
+    <aside class="home-right">
+      <h2 class="side-heading">En çok beğenilenler</h2>
+
+      <div id="popular-posts" class="post-list">
+        <p>Yükleniyor...</p>
+      </div>
+    </aside>
+
   </section>
-
-  <section class="home-reader">
-    <div id="reader" class="reader">
-      <p>Bir yazı seçin.</p>
-    </div>
-  </section>
-
-  <aside class="home-right">
-    <h2 class="side-heading">En çok beğenilenler</h2>
-    <div id="popular-posts" class="post-list">
-      <p>Yükleniyor...</p>
-    </div>
-  </aside>
-
-</section>
 
   <section class="manifesto" id="hakkinda">
     <p class="eyebrow">BU NEDİR?</p>
+
     <p class="manifesto-text">
       Her şeyin bir mesele olduğu bu dünyada,
       düşünmeden yaşamak da başka bir mesele.
     </p>
+
     <p class="manifesto-note">
       Mesvese; düşüncelerin, itirazların ve sözcüklerin
       buluştuğu bağımsız bir yayın alanıdır.
     </p>
   </section>
+
 </main>
 
 <footer>
-<a class="brand-lockup" href="/" aria-label="Mesvese ana sayfa">
-  <img src="/mesvese-logo.webp" alt="Mesvese — Her şeyin bir mesele olduğu dünyada, düş kurmanın meselesi.">
-</a>  <p>Mesele · Vesvese · Kurmaca · İnceleme</p>
-  <p class="copyright">© <span id="year"></span> Mesvese</p>
+
+  <a class="wordmark" href="/">MESVESE<span>.</span></a>
+
+  <p>Mesele · Vesvese · Kurmaca · İnceleme</p>
+
+  <p class="copyright">
+    © <span id="year"></span> Mesvese
+  </p>
+
 </footer>
 
 <script src="/script.js" defer></script>
+
 </body>
 </html>
