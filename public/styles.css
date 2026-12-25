@@ -841,3 +841,18 @@ select:focus {
 #approvalList .post textarea {
   max-width: 100%;
 }
+/* YAZI DETAY SAYFASI - TEK SÜTUN */
+
+.article-page {
+  display: block;
+  max-width: 900px;
+}
+
+.article-content {
+  width: 100%;
+}
+
+.article-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
