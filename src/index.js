@@ -192,7 +192,51 @@ async function api(request, env, url) {
   }
 
   // PUBLIC PUBLISHED POSTS
-  if (path === "/api/posts" && method === "GET") {
+// PUBLIC PUBLISHED POSTS
+if (path === "/api/posts" && method === "GET") {
+  const category = url.searchParams.get("category");
+
+  if (category && !CATEGORIES.includes(category)) {
+    return json({ error: "Invalid category" }, 400);
+  }
+
+  const result = category
+    ? await env.DB.prepare(`
+        SELECT
+          posts.id,
+          posts.title,
+          posts.slug,
+          posts.category,
+          posts.excerpt,
+          posts.body,
+          posts.published_at,
+          users.id AS author_id,
+          users.name AS author_name
+        FROM posts
+        JOIN users ON users.id = posts.author_id
+        WHERE posts.status = 'published'
+          AND posts.category = ?
+        ORDER BY posts.published_at DESC
+      `).bind(category).all()
+    : await env.DB.prepare(`
+        SELECT
+          posts.id,
+          posts.title,
+          posts.slug,
+          posts.category,
+          posts.excerpt,
+          posts.body,
+          posts.published_at,
+          users.id AS author_id,
+          users.name AS author_name
+        FROM posts
+        JOIN users ON users.id = posts.author_id
+        WHERE posts.status = 'published'
+        ORDER BY posts.published_at DESC
+      `).all();
+
+  return json(result.results);
+} {
     const result = await env.DB.prepare(`
       SELECT
         posts.id,
