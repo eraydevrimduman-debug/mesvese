@@ -1,4 +1,3 @@
-
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const COOKIE_NAME = "mesvese_session";
@@ -187,7 +186,7 @@ async function api(request, env, url) {
     }
   }
 
-  // PUBLIC PUBLISHED POSTS (optional category filter)
+  // PUBLIC PUBLISHED POSTS (latest first)
   if (path === "/api/posts" && method === "GET") {
     const category = url.searchParams.get("category");
 
@@ -195,47 +194,163 @@ async function api(request, env, url) {
       return json({ error: "Invalid category" }, 400);
     }
 
+    const currentUser = await getUser(request, env);
+    const userId = currentUser?.id || "";
+
+    const select = `
+      SELECT
+        posts.id,
+        posts.title,
+        posts.slug,
+        posts.category,
+        posts.excerpt,
+        posts.body,
+        posts.published_at,
+        users.id AS author_id,
+        users.name AS author_name,
+        (
+          SELECT COUNT(*)
+          FROM post_likes
+          WHERE post_likes.post_id = posts.id
+        ) AS like_count,
+        EXISTS(
+          SELECT 1
+          FROM post_likes
+          WHERE post_likes.post_id = posts.id
+            AND post_likes.user_id = ?
+        ) AS liked_by_me
+      FROM posts
+      JOIN users ON users.id = posts.author_id
+      WHERE posts.status = 'published'
+    `;
+
     const result = category
       ? await env.DB.prepare(`
-          SELECT
-            posts.id,
-            posts.title,
-            posts.slug,
-            posts.category,
-            posts.excerpt,
-            posts.body,
-            posts.published_at,
-            users.id AS author_id,
-            users.name AS author_name
-          FROM posts
-          JOIN users ON users.id = posts.author_id
-          WHERE posts.status = 'published'
-            AND posts.category = ?
+          ${select}
+          AND posts.category = ?
           ORDER BY posts.published_at DESC
-        `).bind(category).all()
+        `).bind(userId, category).all()
       : await env.DB.prepare(`
-          SELECT
-            posts.id,
-            posts.title,
-            posts.slug,
-            posts.category,
-            posts.excerpt,
-            posts.body,
-            posts.published_at,
-            users.id AS author_id,
-            users.name AS author_name
-          FROM posts
-          JOIN users ON users.id = posts.author_id
-          WHERE posts.status = 'published'
+          ${select}
           ORDER BY posts.published_at DESC
-        `).all();
+        `).bind(userId).all();
 
     return json(result.results);
   }
 
+  // PUBLIC MOST-LIKED POSTS
+  if (path === "/api/posts/popular" && method === "GET") {
+    const currentUser = await getUser(request, env);
+    const userId = currentUser?.id || "";
+
+    const result = await env.DB.prepare(`
+      SELECT
+        posts.id,
+        posts.title,
+        posts.slug,
+        posts.category,
+        posts.excerpt,
+        posts.body,
+        posts.published_at,
+        users.id AS author_id,
+        users.name AS author_name,
+        (
+          SELECT COUNT(*)
+          FROM post_likes
+          WHERE post_likes.post_id = posts.id
+        ) AS like_count,
+        EXISTS(
+          SELECT 1
+          FROM post_likes
+          WHERE post_likes.post_id = posts.id
+            AND post_likes.user_id = ?
+        ) AS liked_by_me
+      FROM posts
+      JOIN users ON users.id = posts.author_id
+      WHERE posts.status = 'published'
+      ORDER BY like_count DESC, posts.published_at DESC
+      LIMIT 10
+    `).bind(userId).all();
+
+    return json(result.results);
+  }
+
+  // LIKE / UNLIKE A PUBLISHED POST
+  const likeMatch = path.match(/^\/api\/posts\/([^/]+)\/like$/);
+
+  if (likeMatch && method === "POST") {
+    if (!validOrigin(request)) {
+      return json({ error: "Invalid origin" }, 403);
+    }
+
+    const user = await getUser(request, env);
+
+    if (!user) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    const postId = decodeURIComponent(likeMatch[1]);
+
+    const post = await env.DB.prepare(`
+      SELECT id
+      FROM posts
+      WHERE id = ?
+        AND status = 'published'
+    `).bind(postId).first();
+
+    if (!post) {
+      return json({ error: "Post not found" }, 404);
+    }
+
+    const existingLike = await env.DB.prepare(`
+      SELECT id
+      FROM post_likes
+      WHERE post_id = ?
+        AND user_id = ?
+    `).bind(postId, user.id).first();
+
+    let liked;
+
+    if (existingLike) {
+      await env.DB.prepare(`
+        DELETE FROM post_likes
+        WHERE post_id = ?
+          AND user_id = ?
+      `).bind(postId, user.id).run();
+
+      liked = false;
+    } else {
+      await env.DB.prepare(`
+        INSERT OR IGNORE INTO post_likes (id, post_id, user_id)
+        VALUES (?, ?, ?)
+      `).bind(
+        crypto.randomUUID(),
+        postId,
+        user.id
+      ).run();
+
+      liked = true;
+    }
+
+    const count = await env.DB.prepare(`
+      SELECT COUNT(*) AS like_count
+      FROM post_likes
+      WHERE post_id = ?
+    `).bind(postId).first();
+
+    return json({
+      liked,
+      like_count: count?.like_count || 0
+    });
+  }
+
   // PUBLIC SINGLE POST
   if (path.startsWith("/api/posts/") && method === "GET") {
-    const slug = decodeURIComponent(path.slice("/api/posts/".length));
+    const slug = decodeURIComponent(
+      path.slice("/api/posts/".length)
+    );
+
+    const currentUser = await getUser(request, env);
 
     const post = await env.DB.prepare(`
       SELECT
@@ -247,12 +362,26 @@ async function api(request, env, url) {
         posts.body,
         posts.published_at,
         users.id AS author_id,
-        users.name AS author_name
+        users.name AS author_name,
+        (
+          SELECT COUNT(*)
+          FROM post_likes
+          WHERE post_likes.post_id = posts.id
+        ) AS like_count,
+        EXISTS(
+          SELECT 1
+          FROM post_likes
+          WHERE post_likes.post_id = posts.id
+            AND post_likes.user_id = ?
+        ) AS liked_by_me
       FROM posts
       JOIN users ON users.id = posts.author_id
       WHERE posts.slug = ?
         AND posts.status = 'published'
-    `).bind(slug).first();
+    `).bind(
+      currentUser?.id || "",
+      slug
+    ).first();
 
     if (!post) {
       return json({ error: "Post not found" }, 404);
@@ -390,7 +519,9 @@ async function api(request, env, url) {
   if (path === "/api/auth/me" && method === "GET") {
     const user = await getUser(request, env);
 
-    if (!user) return json({ user: null }, 200);
+    if (!user) {
+      return json({ user: null }, 200);
+    }
 
     return json({
       user: {
@@ -458,7 +589,9 @@ async function api(request, env, url) {
 
   // GET USER PROFILE
   if (path === "/api/account" && method === "GET") {
-    if (!user) return json({ error: "Unauthorized" }, 401);
+    if (!user) {
+      return json({ error: "Unauthorized" }, 401);
+    }
 
     const profile = await env.DB.prepare(`
       SELECT id, name, email, role, bio
@@ -471,7 +604,9 @@ async function api(request, env, url) {
 
   // UPDATE USER PROFILE
   if (path === "/api/account" && method === "PUT") {
-    if (!user) return json({ error: "Unauthorized" }, 401);
+    if (!user) {
+      return json({ error: "Unauthorized" }, 401);
+    }
 
     if (!validOrigin(request)) {
       return json({ error: "Invalid origin" }, 403);
@@ -523,7 +658,9 @@ async function api(request, env, url) {
 
   // USER'S OWN POSTS
   if (path === "/api/my/posts" && method === "GET") {
-    if (!user) return json({ error: "Unauthorized" }, 401);
+    if (!user) {
+      return json({ error: "Unauthorized" }, 401);
+    }
 
     const result = await env.DB.prepare(`
       SELECT id, title, slug, category, excerpt,
@@ -539,7 +676,10 @@ async function api(request, env, url) {
 
   // SUBMIT POST FOR REVIEW
   if (path === "/api/posts" && method === "POST") {
-    if (!user) return json({ error: "Unauthorized" }, 401);
+    if (!user) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
     if (!validOrigin(request)) {
       return json({ error: "Invalid origin" }, 403);
     }
@@ -637,7 +777,7 @@ async function api(request, env, url) {
       return json(result.results);
     }
 
-    // REVIEW / PUBLISH / REJECT / REQUEST REVISION / UPDATE CATEGORY
+    // REVIEW / PUBLISH / REJECT / REQUEST REVISION
     const postMatch = path.match(/^\/api\/editor\/posts\/([^/]+)$/);
 
     if (postMatch && method === "PATCH") {
@@ -649,26 +789,17 @@ async function api(request, env, url) {
         const id = decodeURIComponent(postMatch[1]);
         const data = await readJSON(request);
 
-        const hasStatus = Object.prototype.hasOwnProperty.call(data, "status");
-        const hasCategory = Object.prototype.hasOwnProperty.call(data, "category");
-        const hasEditorNote = Object.prototype.hasOwnProperty.call(data, "editor_note");
-
-        if (!hasStatus && !hasCategory && !hasEditorNote) {
-          return json({ error: "No fields to update" }, 400);
-        }
-
         const status = String(data.status || "");
-        const category = String(data.category || "");
         const editorNote = String(data.editor_note || "").trim();
+        const category = data.category === undefined
+          ? null
+          : String(data.category);
 
-        if (
-          hasStatus &&
-          !["published", "rejected", "draft"].includes(status)
-        ) {
+        if (!["published", "rejected", "draft"].includes(status)) {
           return json({ error: "Invalid status" }, 400);
         }
 
-        if (hasCategory && !POST_CATEGORIES.includes(category)) {
+        if (category !== null && !POST_CATEGORIES.includes(category)) {
           return json({ error: "Invalid category" }, 400);
         }
 
@@ -680,41 +811,25 @@ async function api(request, env, url) {
           return json({ error: "Post not found" }, 404);
         }
 
-        if (hasCategory) {
-          await env.DB.prepare(`
-            UPDATE posts
-            SET category = ?,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            WHERE id = ?
-          `).bind(category, id).run();
-        }
-
-        if (hasStatus) {
-          await env.DB.prepare(`
-            UPDATE posts
-            SET status = ?,
-                editor_note = ?,
-                published_at = CASE
-                  WHEN ? = 'published' THEN COALESCE(published_at, ?)
-                  ELSE NULL
-                END,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            WHERE id = ?
-          `).bind(
-            status,
-            editorNote,
-            status,
-            new Date().toISOString(),
-            id
-          ).run();
-        } else if (hasEditorNote) {
-          await env.DB.prepare(`
-            UPDATE posts
-            SET editor_note = ?,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            WHERE id = ?
-          `).bind(editorNote, id).run();
-        }
+        await env.DB.prepare(`
+          UPDATE posts
+          SET status = ?,
+              editor_note = ?,
+              category = COALESCE(?, category),
+              published_at = CASE
+                WHEN ? = 'published' THEN COALESCE(published_at, ?)
+                ELSE NULL
+              END,
+              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+          WHERE id = ?
+        `).bind(
+          status,
+          editorNote,
+          category,
+          status,
+          new Date().toISOString(),
+          id
+        ).run();
 
         return json({
           status: "updated",
