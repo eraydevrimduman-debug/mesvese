@@ -1,3 +1,4 @@
+
 function normalizeText(value) {
   return String(value || '')
     .toLocaleLowerCase('tr-TR')
@@ -10,8 +11,36 @@ let popularPosts = [];
 let currentUser = null;
 let selectedPostId = null;
 
+function getVisitorId() {
+  const key = 'mesvese_visitor_id';
+
+  try {
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    if (!window.mesveseVisitorId) {
+      window.mesveseVisitorId = crypto.randomUUID();
+    }
+    return window.mesveseVisitorId;
+  }
+}
+
+const visitorId = getVisitorId();
+
 async function getJSON(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      'X-Visitor-ID': visitorId
+    }
+  });
+
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
@@ -21,19 +50,20 @@ async function getJSON(url, options = {}) {
   return data;
 }
 
-function createPostItem(post, container, index) {
+function createPostItem(post, container) {
   const item = document.createElement('article');
   item.className = 'post-item';
+  item.dataset.postId = String(post.id);
 
   const title = document.createElement('button');
   title.className = 'post-item-title';
-  title.textContent = post.title || 'Başlıksız';
   title.type = 'button';
+  title.textContent = post.title || 'Başlıksız';
   title.addEventListener('click', () => showPost(post.id));
 
   const meta = document.createElement('p');
   meta.className = 'post-item-meta';
-  meta.textContent = `${post.author_name || 'Mesvese'} · ${post.like_count || 0} beğeni`;
+  meta.textContent = `${post.author_name || 'Mesvese'} · ${Number(post.like_count || 0)} beğeni`;
 
   item.append(title, meta);
   container.appendChild(item);
@@ -50,13 +80,17 @@ function renderList(posts, containerId) {
     return;
   }
 
-  posts.forEach((post, index) => createPostItem(post, container, index));
+  posts.forEach(post => createPostItem(post, container));
+}
+
+function findPost(postId) {
+  return [...latestPosts, ...popularPosts].find(
+    post => String(post.id) === String(postId)
+  );
 }
 
 function showPost(postId) {
-  const post = [...latestPosts, ...popularPosts]
-    .find(item => String(item.id) === String(postId));
-
+  const post = findPost(postId);
   if (!post) return;
 
   selectedPostId = postId;
@@ -75,7 +109,7 @@ function showPost(postId) {
 
   const meta = document.createElement('p');
   meta.className = 'reader-meta';
-  meta.textContent = `${post.author_name || 'Mesvese'} · ${formatDate(post.created_at)}`;
+  meta.textContent = `${post.author_name || 'Mesvese'} · ${formatDate(post.published_at || post.created_at)}`;
 
   const body = document.createElement('div');
   body.className = 'reader-body';
@@ -94,14 +128,10 @@ function showPost(postId) {
   reader.append(category, title, meta, actions, body);
 
   document.querySelectorAll('.post-item').forEach(item => {
-    item.classList.remove('selected');
-  });
-
-  document.querySelectorAll('.post-item-title').forEach(button => {
-    const item = button.closest('.post-item');
-    if (item && button.textContent === post.title) {
-      item.classList.add('selected');
-    }
+    item.classList.toggle(
+      'selected',
+      item.dataset.postId === String(postId)
+    );
   });
 }
 
@@ -117,20 +147,23 @@ function updateLikeButton(button, post) {
   button.textContent = post.liked_by_me
     ? `♥ Beğendin · ${count}`
     : `♡ Beğen · ${count}`;
+
   button.classList.toggle('is-liked', Boolean(post.liked_by_me));
 }
 
 async function toggleLike(postId) {
-  if (!currentUser) {
-    window.location.href = '/giris';
-    return;
-  }
+  const button = document.querySelector('#reader .like-button');
+  if (button) button.disabled = true;
 
   try {
-    const result = await getJSON(`/api/posts/${encodeURIComponent(postId)}/like`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const result = await getJSON(
+      `/api/posts/${encodeURIComponent(postId)}/like`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      }
+    );
 
     const updatePost = post => {
       if (String(post.id) === String(postId)) {
@@ -142,15 +175,16 @@ async function toggleLike(postId) {
     latestPosts.forEach(updatePost);
     popularPosts.forEach(updatePost);
 
+    popularPosts.sort((a, b) =>
+      Number(b.like_count || 0) - Number(a.like_count || 0)
+    );
+
     renderList(latestPosts, 'latest-posts');
     renderList(popularPosts, 'popular-posts');
 
-    const updatedPost = [...latestPosts, ...popularPosts]
-      .find(post => String(post.id) === String(postId));
-
-    if (updatedPost) showPost(postId);
+    showPost(postId);
   } catch (error) {
-    alert('Beğeni işlemi gerçekleştirilemedi.');
+    alert(`Beğeni hatası: ${error.message}`);
     console.error(error);
   }
 }
@@ -164,7 +198,9 @@ async function loadHome() {
     const [posts, popular, userResponse] = await Promise.all([
       getJSON('/api/posts'),
       getJSON('/api/posts/popular'),
-      fetch('/api/auth/me').then(response =>
+      fetch('/api/auth/me', {
+        credentials: 'same-origin'
+      }).then(response =>
         response.ok ? response.json() : null
       ).catch(() => null)
     ]);
@@ -175,6 +211,7 @@ async function loadHome() {
 
     const filterPosts = list => list.filter(post => {
       const categoryMatch = !category || post.category === category;
+
       const searchable = normalizeText([
         post.title,
         post.excerpt,
@@ -200,7 +237,9 @@ async function loadHome() {
   } catch (error) {
     console.error(error);
     const reader = document.getElementById('reader');
-    if (reader) reader.textContent = 'Yazılar şu anda yüklenemiyor.';
+    if (reader) {
+      reader.textContent = `Yazılar yüklenemedi: ${error.message}`;
+    }
   }
 }
 
@@ -210,3 +249,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadHome();
 });
+
