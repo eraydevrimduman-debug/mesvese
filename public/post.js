@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const message = document.getElementById('postMessage');
   const button = form.querySelector('button[type="submit"]');
 
+  if (!button || !message) return;
+
   // Oturum kontrolü
   try {
     const authResponse = await fetch('/api/auth/me', {
@@ -25,6 +27,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
+    if (!form.reportValidity()) return;
+
     button.disabled = true;
     button.textContent = 'Gönderiliyor...';
     message.textContent = '';
@@ -39,12 +43,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const response = await fetch('/api/posts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json'
+        },
         credentials: 'same-origin',
         body: JSON.stringify(data)
       });
 
-      const result = await response.json();
+      let result;
+
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('Sunucudan geçerli bir yanıt alınamadı.');
+      }
 
       if (!response.ok) {
         throw new Error(result.error || 'Yazı gönderilemedi.');
@@ -56,7 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       form.reset();
 
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = error.message || 'Bir hata oluştu.';
     } finally {
       button.disabled = false;
       button.textContent = 'Editör Onayına Gönder';
