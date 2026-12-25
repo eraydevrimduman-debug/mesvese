@@ -2,13 +2,7 @@
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const COOKIE_NAME = "mesvese_session";
-
-const CATEGORIES = [
-  "Mesele",
-  "Vesvese",
-  "Kurmaca",
-  "İnceleme"
-];
+const POST_CATEGORIES = ["Mesele", "Vesvese", "Kurmaca", "İnceleme"];
 
 function json(data, status = 200, headers = {}) {
   return Response.json(data, {
@@ -193,11 +187,11 @@ async function api(request, env, url) {
     }
   }
 
-  // PUBLIC PUBLISHED POSTS
+  // PUBLIC PUBLISHED POSTS (optional category filter)
   if (path === "/api/posts" && method === "GET") {
     const category = url.searchParams.get("category");
 
-    if (category && !CATEGORIES.includes(category)) {
+    if (category && !POST_CATEGORIES.includes(category)) {
       return json({ error: "Invalid category" }, 400);
     }
 
@@ -564,7 +558,7 @@ async function api(request, env, url) {
         body.length < 50 ||
         body.length > 100000 ||
         excerpt.length > 500 ||
-        !CATEGORIES.includes(category)
+        !POST_CATEGORIES.includes(category)
       ) {
         return json({ error: "Invalid post data" }, 400);
       }
@@ -643,7 +637,7 @@ async function api(request, env, url) {
       return json(result.results);
     }
 
-    // REVIEW / PUBLISH / REJECT / REQUEST REVISION
+    // REVIEW / PUBLISH / REJECT / REQUEST REVISION / UPDATE CATEGORY
     const postMatch = path.match(/^\/api\/editor\/posts\/([^/]+)$/);
 
     if (postMatch && method === "PATCH") {
@@ -655,11 +649,27 @@ async function api(request, env, url) {
         const id = decodeURIComponent(postMatch[1]);
         const data = await readJSON(request);
 
+        const hasStatus = Object.prototype.hasOwnProperty.call(data, "status");
+        const hasCategory = Object.prototype.hasOwnProperty.call(data, "category");
+        const hasEditorNote = Object.prototype.hasOwnProperty.call(data, "editor_note");
+
+        if (!hasStatus && !hasCategory && !hasEditorNote) {
+          return json({ error: "No fields to update" }, 400);
+        }
+
         const status = String(data.status || "");
+        const category = String(data.category || "");
         const editorNote = String(data.editor_note || "").trim();
 
-        if (!["published", "rejected", "draft"].includes(status)) {
+        if (
+          hasStatus &&
+          !["published", "rejected", "draft"].includes(status)
+        ) {
           return json({ error: "Invalid status" }, 400);
+        }
+
+        if (hasCategory && !POST_CATEGORIES.includes(category)) {
+          return json({ error: "Invalid category" }, 400);
         }
 
         const post = await env.DB.prepare(
@@ -670,23 +680,41 @@ async function api(request, env, url) {
           return json({ error: "Post not found" }, 404);
         }
 
-        await env.DB.prepare(`
-          UPDATE posts
-          SET status = ?,
-              editor_note = ?,
-              published_at = CASE
-                WHEN ? = 'published' THEN COALESCE(published_at, ?)
-                ELSE NULL
-              END,
-              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-          WHERE id = ?
-        `).bind(
-          status,
-          editorNote,
-          status,
-          new Date().toISOString(),
-          id
-        ).run();
+        if (hasCategory) {
+          await env.DB.prepare(`
+            UPDATE posts
+            SET category = ?,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            WHERE id = ?
+          `).bind(category, id).run();
+        }
+
+        if (hasStatus) {
+          await env.DB.prepare(`
+            UPDATE posts
+            SET status = ?,
+                editor_note = ?,
+                published_at = CASE
+                  WHEN ? = 'published' THEN COALESCE(published_at, ?)
+                  ELSE NULL
+                END,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            WHERE id = ?
+          `).bind(
+            status,
+            editorNote,
+            status,
+            new Date().toISOString(),
+            id
+          ).run();
+        } else if (hasEditorNote) {
+          await env.DB.prepare(`
+            UPDATE posts
+            SET editor_note = ?,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            WHERE id = ?
+          `).bind(editorNote, id).run();
+        }
 
         return json({
           status: "updated",
