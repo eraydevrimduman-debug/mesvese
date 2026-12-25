@@ -5,19 +5,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F7F3EB">
+  <meta name="description" content="Mesvese'ye yazını gönder.">
   <title>Yazı Gönder | Mesvese</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+
   <header class="site-header">
     <a class="wordmark" href="/">MESVESE<span>.</span></a>
-    <nav>
+    <nav aria-label="Hesap menüsü">
       <a href="/">Ana Sayfa</a>
       <a href="/hesabim">Hesabım</a>
     </nav>
   </header>
 
   <main class="account-page">
+
     <section class="account-heading">
       <p class="eyebrow">YAZARIN MASASI</p>
       <h1>Sözünü <em>yazıya dök.</em></h1>
@@ -27,37 +30,58 @@
     </section>
 
     <section class="auth-card">
+
       <form id="postForm">
+
         <label for="title">Yazı başlığı</label>
-        <input type="text" id="title" name="title"
-          placeholder="Yazının başlığı" required maxlength="180">
+        <input
+          type="text"
+          id="title"
+          name="title"
+          placeholder="Yazının başlığı"
+          required
+          maxlength="180"
+        >
 
         <label for="category">Kategori</label>
         <select id="category" name="category" required>
-          <option value="Meseleler">Meseleler</option>
-          <option value="Vesveseler">Vesveseler</option>
-          <option value="Diğer">Diğer</option>
+          <option value="Mesele">Mesele</option>
+          <option value="Vesvese">Vesvese</option>
+          <option value="Kurmaca">Kurmaca</option>
+          <option value="İnceleme">İnceleme</option>
         </select>
 
         <label for="excerpt">Kısa açıklama</label>
-        <textarea id="excerpt" name="excerpt"
+        <textarea
+          id="excerpt"
+          name="excerpt"
           placeholder="Yazını birkaç cümleyle tanıt..."
-          rows="3" maxlength="300"></textarea>
+          rows="3"
+          maxlength="300"
+        ></textarea>
 
         <label for="body">Yazının tamamı</label>
-        <textarea id="body" name="body"
+        <textarea
+          id="body"
+          name="body"
           placeholder="Yazını buraya yaz..."
-          rows="16" required></textarea>
+          rows="16"
+          required
+        ></textarea>
 
         <button type="submit" class="auth-button">
           Editör Onayına Gönder
         </button>
 
         <p id="postMessage" role="status"></p>
+
       </form>
+
     </section>
+
   </main>
 
   <script src="/post.js" defer></script>
+
 </body>
 </html>
