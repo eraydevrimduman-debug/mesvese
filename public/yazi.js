@@ -1,64 +1,55 @@
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const title = document.getElementById('article-title');
-  const category = document.getElementById('article-category');
-  const author = document.getElementById('article-author');
-  const date = document.getElementById('article-date');
-  const body = document.getElementById('article-body');
-  const message = document.getElementById('article-message');
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mesvese — Bağımsız düşünce ve edebiyat yayını.">
+  <meta name="theme-color" content="#FAF9F6">
+  <title>Yazı | Mesvese</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/yazi.js" defer></script>
+</head>
+<body>
 
-  const year = document.getElementById('year');
-  if (year) year.textContent = new Date().getFullYear();
+  <header class="site-header">
+    <a class="wordmark" href="/">MESVESE<span>.</span></a>
 
-  const params = new URLSearchParams(window.location.search);
-  const slug = params.get('slug');
+    <nav aria-label="Ana menü">
+      <a href="/?category=Mesele">Mesele</a>
+      <a href="/?category=Vesvese">Vesvese</a>
+      <a href="/?category=Kurmaca">Kurmaca</a>
+      <a href="/?category=%C4%B0nceleme">İnceleme</a>
+      <a href="/#hakkinda">Hakkında</a>
+    </nav>
+  </header>
 
-  if (!slug) {
-    title.textContent = 'Yazı bulunamadı';
-    message.textContent = 'Geçerli bir yazı bağlantısı bulunamadı.';
-    return;
-  }
+  <main class="article-page">
+    <article class="article-content">
 
-  try {
-    const response = await fetch(
-      `/api/posts/${encodeURIComponent(slug)}`
-    );
+      <div id="article-category" class="category"></div>
 
-    if (!response.ok) {
-      throw new Error('Yazı bulunamadı veya henüz yayımlanmadı.');
-    }
+      <h1 id="article-title">Yazı yükleniyor...</h1>
 
-    const post = await response.json();
+      <div class="article-meta">
+        <span id="article-author"></span>
+        <span id="article-date"></span>
+      </div>
 
-    title.textContent = post.title || 'Başlıksız';
-    category.textContent = post.category || 'Meseleler';
-    body.textContent = post.body || '';
+      <div id="article-body" class="article-body"></div>
 
-    author.replaceChildren();
+      <p id="article-message" role="status"></p>
 
-    if (post.author_id) {
-      const authorLink = document.createElement('a');
-      authorLink.href = `/yazar.html?id=${encodeURIComponent(post.author_id)}`;
-      authorLink.textContent = post.author_name || 'Yazar';
-      authorLink.style.color = '#852F40';
-      authorLink.style.textDecoration = 'underline';
-      author.appendChild(authorLink);
-    } else {
-      author.textContent = post.author_name || 'Yazar';
-    }
+      <a href="/" class="back-link">← Ana sayfaya dön</a>
 
-    if (post.published_at) {
-      date.textContent = new Date(post.published_at).toLocaleDateString(
-        'tr-TR',
-        { year: 'numeric', month: 'long', day: 'numeric' }
-      );
-    }
+    </article>
+  </main>
 
-    document.title = `${post.title} | Mesvese`;
+  <footer>
+    <a class="wordmark" href="/">MESVESE<span>.</span></a>
+    <p>Mesele · Vesvese · Kurmaca · İnceleme</p>
+    <p class="copyright">© <span id="year"></span> Mesvese</p>
+  </footer>
 
-  } catch (error) {
-    title.textContent = 'Yazı görüntülenemedi';
-    message.textContent = error.message;
-    console.error(error);
-  }
-});
+</body>
+</html>
