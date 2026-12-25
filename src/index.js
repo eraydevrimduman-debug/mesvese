@@ -2,7 +2,12 @@
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const COOKIE_NAME = "mesvese_session";
-
+const CATEGORIES = [
+  "Mesele",
+  "Vesvese",
+  "Kurmaca",
+  "İnceleme"
+];
 function json(data, status = 200, headers = {}) {
   return Response.json(data, {
     status,
