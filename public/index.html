@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="tr">
 <head>
@@ -9,119 +8,96 @@
   <title>Mesvese — Meseleler, vesveseler ve diğer şeyler</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
-
 <body>
 
-  <header class="site-header">
-    <a class="wordmark" href="/">MESVESE<span>.</span></a>
+<header class="site-header">
+  <a class="wordmark" href="/">MESVESE<span>.</span></a>
 
-    <nav aria-label="Ana menü">
+  <nav aria-label="Ana menü">
+    <a href="/?category=Mesele">Mesele</a>
+    <a href="/?category=Vesvese">Vesvese</a>
+    <a href="/?category=Kurmaca">Kurmaca</a>
+    <a href="/?category=%C4%B0nceleme">İnceleme</a>
+    <a href="#hakkinda">Hakkında</a>
+  </nav>
+
+  <form class="site-search" action="/" method="get" role="search">
+    <input type="search" name="q" placeholder="Yazılarda ara..." aria-label="Yazılarda ara">
+    <button type="submit" aria-label="Ara">⌕</button>
+  </form>
+</header>
+
+<main>
+  <section class="home-layout">
+
+    <aside class="home-sidebar">
+      <p class="eyebrow">MESVESE</p>
+      <h2>Bir meseleye dahil ol.</h2>
+      <p class="intro">Düşüncelerini paylaşmak, itiraz etmek ve sözcüklerini yayımlamak için.</p>
+
+      <div class="sidebar-account">
+        <a class="sidebar-link" href="/giris">Giriş yap</a>
+        <a class="sidebar-register" href="/kayit">Kayıt ol</a>
+      </div>
+
+      <div class="sidebar-divider"></div>
+      <p class="eyebrow">YAYIN</p>
       <a href="/?category=Mesele">Mesele</a>
       <a href="/?category=Vesvese">Vesvese</a>
       <a href="/?category=Kurmaca">Kurmaca</a>
       <a href="/?category=%C4%B0nceleme">İnceleme</a>
       <a href="#hakkinda">Hakkında</a>
-    </nav>
 
-    <form class="site-search" action="/" method="get" role="search">
-      <input
-        type="search"
-        name="q"
-        placeholder="Yazılarda ara..."
-        aria-label="Yazılarda ara"
-      >
-      <button type="submit" aria-label="Ara">⌕</button>
-    </form>
-  </header>
+      <div class="sidebar-note">
+        <p>Her meselenin bir vesvesesi vardır.</p>
+      </div>
+    </aside>
 
-  <main>
+    <section class="home-feed">
+      <div class="feed-heading">
+        <p class="eyebrow">SON YAYINLAR</p>
+        <h1>Son yazılar</h1>
+      </div>
 
-    <section class="home-layout">
-
-      <aside class="home-sidebar">
-
-        <p class="eyebrow">MESVESE</p>
-
-        <h2>Bir meseleye dahil ol.</h2>
-
-        <p class="intro">
-          Düşüncelerini paylaşmak, itiraz etmek
-          ve sözcüklerini yayımlamak için.
-        </p>
-
-        <div class="sidebar-account">
-          <a class="sidebar-link" href="/giris">Giriş yap</a>
-          <a class="sidebar-register" href="/kayit">Kayıt ol</a>
-        </div>
-
-        <div class="sidebar-divider"></div>
-
-        <p class="eyebrow">YAYIN</p>
-
-        <a href="/?category=Mesele">Mesele</a>
-        <a href="/?category=Vesvese">Vesvese</a>
-        <a href="/?category=Kurmaca">Kurmaca</a>
-        <a href="/?category=%C4%B0nceleme">İnceleme</a>
-        <a href="#hakkinda">Hakkında</a>
-
-        <div class="sidebar-note">
-          <p>
-            Her meselenin bir vesvesesi vardır.
-          </p>
-        </div>
-
-      </aside>
-
-      <section class="home-feed" id="son-yazilar">
-
-        <div class="feed-heading">
-          <div>
-            <p class="eyebrow">BAĞIMSIZ BİR DÜŞÜNCE YAYINI</p>
-            <h1>Son yazılar</h1>
-          </div>
-
-          <span class="feed-description">
-            Mesele · Vesvese · Kurmaca · İnceleme
-          </span>
-        </div>
-
-        <div id="posts" class="post-list" aria-live="polite">
-          <p>Yazılar yükleniyor...</p>
-        </div>
-
-      </section>
-
+      <div id="latest-posts" class="post-list" aria-live="polite">
+        <p>Yazılar yükleniyor...</p>
+      </div>
     </section>
 
-    <section class="manifesto" id="hakkinda">
-
-      <p class="eyebrow">BU NEDİR?</p>
-
-      <p class="manifesto-text">
-        Her şeyin bir mesele olduğu bu dünyada,
-        düşünmeden yaşamak da başka bir mesele.
-      </p>
-
-      <p class="manifesto-note">
-        Mesvese; düşüncelerin, itirazların ve sözcüklerin
-        buluştuğu bağımsız bir yayın alanıdır.
-      </p>
-
+    <section class="home-reader">
+      <div id="reader" class="reader" aria-live="polite">
+        <p>Bir yazı seçin.</p>
+      </div>
     </section>
 
-  </main>
+    <aside class="home-right">
+      <h2 class="side-heading">En çok beğenilenler</h2>
+      <div id="popular-posts" class="post-list" aria-live="polite">
+        <p>Yükleniyor...</p>
+      </div>
+    </aside>
 
-  <footer>
-    <a class="wordmark" href="/">MESVESE<span>.</span></a>
+  </section>
 
-    <p>Mesele · Vesvese · Kurmaca · İnceleme</p>
-
-    <p class="copyright">
-      © <span id="year"></span> Mesvese
+  <section class="manifesto" id="hakkinda">
+    <p class="eyebrow">BU NEDİR?</p>
+    <p class="manifesto-text">
+      Her şeyin bir mesele olduğu bu dünyada,
+      düşünmeden yaşamak da başka bir mesele.
     </p>
-  </footer>
+    <p class="manifesto-note">
+      Mesvese; düşüncelerin, itirazların ve sözcüklerin
+      buluştuğu bağımsız bir yayın alanıdır.
+    </p>
+  </section>
+</main>
 
-  <script src="/script.js" defer></script>
+<footer>
+  <a class="wordmark" href="/">MESVESE<span>.</span></a>
+  <p>Mesele · Vesvese · Kurmaca · İnceleme</p>
+  <p class="copyright">© <span id="year"></span> Mesvese</p>
+</footer>
 
+<script src="/script.js" defer></script>
 </body>
 </html>
