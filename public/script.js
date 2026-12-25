@@ -12,8 +12,13 @@ let selectedPostId = null;
 
 async function getJSON(url, options = {}) {
   const response = await fetch(url, options);
-  if (!response.ok) throw new Error('İstek başarısız.');
-  return response.json();
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${data.error || 'İstek başarısız.'}`);
+  }
+
+  return data;
 }
 
 function createPostItem(post, container, index) {
