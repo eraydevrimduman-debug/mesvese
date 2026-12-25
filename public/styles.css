@@ -607,3 +607,34 @@ input:focus, textarea:focus, select:focus {
 
   .author-page { margin: 30px auto; padding: 0 20px; }
 }
+.brand-lockup {
+  display: block;
+  flex: 0 0 auto;
+  width: 700px;
+  max-width: 52%;
+  line-height: 0;
+}
+
+.brand-lockup img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 900px) {
+  .brand-lockup {
+    width: 560px;
+    max-width: 65%;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-header {
+    flex-wrap: wrap;
+  }
+
+  .brand-lockup {
+    width: 100%;
+    max-width: 100%;
+  }
+}
