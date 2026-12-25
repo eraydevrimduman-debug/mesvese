@@ -810,3 +810,34 @@ select:focus {
     margin-top: 8px;
   }
 }
+/* EDİTÖR KATEGORİ DÜZENLEME */
+
+#approvalList .post select {
+  max-width: 320px;
+  margin-bottom: 10px;
+}
+
+#approvalList .post > button {
+  display: inline-block;
+  padding: 10px 15px;
+  border: 1px solid var(--wine);
+  background: transparent;
+  color: var(--wine);
+  cursor: pointer;
+  font: 12px Arial, sans-serif;
+  font-weight: 700;
+}
+
+#approvalList .post > button:hover {
+  background: var(--wine);
+  color: var(--white);
+}
+
+#approvalList .post > button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+#approvalList .post textarea {
+  max-width: 100%;
+}
