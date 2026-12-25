@@ -2,12 +2,14 @@
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const COOKIE_NAME = "mesvese_session";
+
 const CATEGORIES = [
   "Mesele",
   "Vesvese",
   "Kurmaca",
   "İnceleme"
 ];
+
 function json(data, status = 200, headers = {}) {
   return Response.json(data, {
     status,
@@ -192,67 +194,47 @@ async function api(request, env, url) {
   }
 
   // PUBLIC PUBLISHED POSTS
-// PUBLIC PUBLISHED POSTS
-if (path === "/api/posts" && method === "GET") {
-  const category = url.searchParams.get("category");
+  if (path === "/api/posts" && method === "GET") {
+    const category = url.searchParams.get("category");
 
-  if (category && !CATEGORIES.includes(category)) {
-    return json({ error: "Invalid category" }, 400);
-  }
+    if (category && !CATEGORIES.includes(category)) {
+      return json({ error: "Invalid category" }, 400);
+    }
 
-  const result = category
-    ? await env.DB.prepare(`
-        SELECT
-          posts.id,
-          posts.title,
-          posts.slug,
-          posts.category,
-          posts.excerpt,
-          posts.body,
-          posts.published_at,
-          users.id AS author_id,
-          users.name AS author_name
-        FROM posts
-        JOIN users ON users.id = posts.author_id
-        WHERE posts.status = 'published'
-          AND posts.category = ?
-        ORDER BY posts.published_at DESC
-      `).bind(category).all()
-    : await env.DB.prepare(`
-        SELECT
-          posts.id,
-          posts.title,
-          posts.slug,
-          posts.category,
-          posts.excerpt,
-          posts.body,
-          posts.published_at,
-          users.id AS author_id,
-          users.name AS author_name
-        FROM posts
-        JOIN users ON users.id = posts.author_id
-        WHERE posts.status = 'published'
-        ORDER BY posts.published_at DESC
-      `).all();
-
-  return json(result.results);
-} {
-    const result = await env.DB.prepare(`
-      SELECT
-        posts.id,
-        posts.title,
-        posts.slug,
-        posts.category,
-        posts.excerpt,
-        posts.body,
-        posts.published_at,
-        users.id AS author_id,
-        users.name AS author_name
-      FROM posts
-      JOIN users ON users.id = posts.author_id
-      WHERE posts.status = 'published'
-      ORDER BY posts.published_at DESC
-    `).all();
+    const result = category
+      ? await env.DB.prepare(`
+          SELECT
+            posts.id,
+            posts.title,
+            posts.slug,
+            posts.category,
+            posts.excerpt,
+            posts.body,
+            posts.published_at,
+            users.id AS author_id,
+            users.name AS author_name
+          FROM posts
+          JOIN users ON users.id = posts.author_id
+          WHERE posts.status = 'published'
+            AND posts.category = ?
+          ORDER BY posts.published_at DESC
+        `).bind(category).all()
+      : await env.DB.prepare(`
+          SELECT
+            posts.id,
+            posts.title,
+            posts.slug,
+            posts.category,
+            posts.excerpt,
+            posts.body,
+            posts.published_at,
+            users.id AS author_id,
+            users.name AS author_name
+          FROM posts
+          JOIN users ON users.id = posts.author_id
+          WHERE posts.status = 'published'
+          ORDER BY posts.published_at DESC
+        `).all();
 
     return json(result.results);
   }
@@ -572,7 +554,7 @@ if (path === "/api/posts" && method === "GET") {
       const data = await readJSON(request);
 
       const title = String(data.title || "").trim();
-      const category = String(data.category || "Meseleler");
+      const category = String(data.category || "Mesele");
       const excerpt = String(data.excerpt || "").trim();
       const body = String(data.body || "").trim();
 
@@ -582,7 +564,7 @@ if (path === "/api/posts" && method === "GET") {
         body.length < 50 ||
         body.length > 100000 ||
         excerpt.length > 500 ||
-        !["Meseleler", "Vesveseler", "Diğer"].includes(category)
+        !CATEGORIES.includes(category)
       ) {
         return json({ error: "Invalid post data" }, 400);
       }
@@ -772,7 +754,7 @@ export default {
     }
 
     const pageRoutes = {
-   "/yazi": "/yazi.html",
+      "/yazi": "/yazi.html",
       "/giris": "/giris.html",
       "/kayit": "/kayit.html",
       "/hesabim": "/hesabim.html",
