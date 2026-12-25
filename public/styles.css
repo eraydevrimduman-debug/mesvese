@@ -723,3 +723,42 @@ input:focus, textarea:focus, select:focus {
     flex-basis: auto;
   }
 }
+/* MESVESE HEADER SON DÜZENLEME */
+
+.site-header {
+  padding-top: 16px;
+  padding-bottom: 14px;
+  gap: 24px;
+  align-items: center;
+}
+
+.brand-lockup {
+  flex: 0 1 580px;
+  width: 580px;
+  max-width: 46%;
+  min-width: 260px;
+}
+
+.brand-lockup img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.site-header nav {
+  margin-left: auto;
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .brand-lockup {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
