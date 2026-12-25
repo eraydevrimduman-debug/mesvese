@@ -9,7 +9,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     message.textContent = error.message || 'Bir hata oluştu.';
   }
 
+  async function readResponse(response) {
+    try {
+      return await response.json();
+    } catch {
+      throw new Error('Sunucudan geçerli bir yanıt alınamadı.');
+    }
+  }
+
   try {
+    // Editör yetki kontrolü
     const authResponse = await fetch('/api/auth/me', {
       credentials: 'same-origin'
     });
@@ -19,10 +28,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const authResult = await authResponse.json();
+    const authResult = await readResponse(authResponse);
     const user = authResult.user;
 
-    if (user.role !== 'editor') {
+    if (!user || user.role !== 'editor') {
       document.body.textContent = 'Bu sayfaya erişim yetkiniz yok.';
       return;
     }
@@ -32,12 +41,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       credentials: 'same-origin'
     });
 
+    const postsResult = await readResponse(postsResponse);
+
     if (!postsResponse.ok) {
-      throw new Error('Yayın bilgileri alınamadı.');
+      throw new Error(
+        postsResult.error || 'Yayın bilgileri alınamadı.'
+      );
     }
 
-    const postsResult = await postsResponse.json();
-    const posts = postsResult.posts || [];
+    // Backend doğrudan dizi döndürüyor.
+    const posts = Array.isArray(postsResult)
+      ? postsResult
+      : (postsResult.posts || []);
 
     const counts = {
       pending: 0,
@@ -80,12 +95,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       credentials: 'same-origin'
     });
 
+    const usersResult = await readResponse(usersResponse);
+
     if (!usersResponse.ok) {
-      throw new Error('Üye listesi alınamadı.');
+      throw new Error(
+        usersResult.error || 'Üye listesi alınamadı.'
+      );
     }
 
-    const usersResult = await usersResponse.json();
-    const users = usersResult.users || [];
+    // Backend doğrudan dizi döndürüyor.
+    const users = Array.isArray(usersResult)
+      ? usersResult
+      : (usersResult.users || []);
 
     usersContainer.replaceChildren();
 
@@ -97,13 +118,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         item.className = 'post';
 
         const name = document.createElement('h3');
-        name.textContent = user.name;
+        name.textContent = user.name || 'İsimsiz kullanıcı';
 
         const details = document.createElement('p');
         details.textContent =
-          user.email + ' · ' +
+          (user.email || 'E-posta yok') + ' · ' +
           (user.role === 'editor' ? 'Editör' : 'Okur-Yazar') +
-          ' · ' + user.status;
+          ' · ' + (user.status || 'Bilinmiyor');
 
         item.append(name, details);
         usersContainer.appendChild(item);
@@ -114,16 +135,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     showError(error);
   }
 
+  // Çıkış işlemi
   logoutButton.addEventListener('click', async (event) => {
     event.preventDefault();
 
+    logoutButton.style.pointerEvents = 'none';
+    message.textContent = 'Çıkış yapılıyor...';
+
     try {
-      await fetch('/api/auth/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin'
       });
-    } finally {
+
+      if (!response.ok) {
+        throw new Error('Çıkış işlemi tamamlanamadı.');
+      }
+
       window.location.href = '/giris';
+
+    } catch (error) {
+      showError(error);
+      logoutButton.style.pointerEvents = '';
     }
   });
 });
+
