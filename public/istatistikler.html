@@ -1,0 +1,102 @@
+
+<section class="info-heading">
+  <div class="eyebrow">MESVESE / VERİLER</div>
+  <h1>Mesvese'nin izleri.</h1>
+  <p>Yayımlanan yazılar, yazarlar ve okur etkileşimleri.</p>
+</section>
+
+<div id="stats-error" class="stats-error" hidden>
+  İstatistikler şu anda yüklenemiyor. Lütfen daha sonra tekrar deneyin.
+</div>
+
+<section class="stats-grid" id="stats-grid" hidden>
+  <article class="stat-card">
+    <span>Yayımlanmış yazı</span>
+    <strong id="published-posts">—</strong>
+  </article>
+  <article class="stat-card">
+    <span>Aktif yazar</span>
+    <strong id="active-authors">—</strong>
+  </article>
+  <article class="stat-card">
+    <span>Toplam beğeni</span>
+    <strong id="total-likes">—</strong>
+  </article>
+</section>
+
+<section id="category-section" hidden>
+  <div class="eyebrow">YAYIN DAĞILIMI</div>
+  <h2>Kategorilere göre yazılar</h2>
+  <div id="category-list"></div>
+</section>
+
+<p class="info-date">Veriler Mesvese yayın veritabanından alınmaktadır.</p>
+
+<script>
+async function loadStatistics() {
+  const errorBox = document.getElementById("stats-error");
+
+  try {
+    const response = await fetch("/api/stats", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) throw new Error("Statistics unavailable");
+
+    const data = await response.json();
+
+    document.getElementById("published-posts").textContent =
+      Number(data.published_posts || 0).toLocaleString("tr-TR");
+
+    document.getElementById("active-authors").textContent =
+      Number(data.active_authors || 0).toLocaleString("tr-TR");
+
+    document.getElementById("total-likes").textContent =
+      Number(data.total_likes || 0).toLocaleString("tr-TR");
+
+    const categories = Array.isArray(data.categories)
+      ? data.categories : [];
+
+    const list = document.getElementById("category-list");
+    list.replaceChildren();
+
+    const max = Math.max(
+      1,
+      ...categories.map(item => Number(item.total) || 0)
+    );
+
+    categories.forEach(item => {
+      const count = Number(item.total) || 0;
+      const row = document.createElement("div");
+      row.className = "category-row";
+
+      const name = document.createElement("span");
+      name.textContent = item.category || "Diğer";
+
+      const track = document.createElement("div");
+      track.className = "category-track";
+
+      const fill = document.createElement("div");
+      fill.className = "category-fill";
+      fill.style.width = `${count / max * 100}%`;
+
+      track.appendChild(fill);
+
+      const total = document.createElement("span");
+      total.textContent = count.toLocaleString("tr-TR");
+
+      row.append(name, track, total);
+      list.appendChild(row);
+    });
+
+    document.getElementById("stats-grid").hidden = false;
+    document.getElementById("category-section").hidden = false;
+
+  } catch (error) {
+    console.error("Statistics error:", error);
+    errorBox.hidden = false;
+  }
+}
+
+loadStatistics();
+</script>
