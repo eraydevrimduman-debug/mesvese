@@ -982,18 +982,27 @@ export default {
         return json({ error: "Internal server error" }, 500);
       }
     }
-       const pageRoutes = {
-      "/hakkimizda": "/hakkimizda.html",
-      "/iletisim": "/iletisim.html",
-      "/yayin-ilkeleri": "/yayin-ilkeleri.html",
-      "/yazi": "/yazi.html",
-      "/giris": "/giris.html",
-      "/kayit": "/kayit.html",
-      "/hesabim": "/hesabim.html",
-      "/yazi-gonder": "/yazi-gonder.html",
-      "/editor": "/editor.html",
-      "/editor/onaylar": "/editor-onaylar.html"
-    };
+     
+const pageRoutes = {
+  "/hakkimizda": "/hakkimizda.html",
+  "/iletisim": "/iletisim.html",
+  "/yayin-ilkeleri": "/yayin-ilkeleri.html",
+
+  "/istatistikler": "/istatistikler.html",
+  "/kullanim-kosullari": "/kullanim-kosullari.html",
+  "/gizlilik-politikasi": "/gizlilik-politikasi.html",
+  "/sss": "/sss.html",
+  "/seffaflik-raporu": "/seffaflik-raporu.html",
+
+  "/yazi": "/yazi.html",
+  "/giris": "/giris.html",
+  "/kayit": "/kayit.html",
+  "/hesabim": "/hesabim.html",
+  "/yazi-gonder": "/yazi-gonder.html",
+  "/editor": "/editor.html",
+  "/editor/onaylar": "/editor-onaylar.html"
+};
+
     const assetPath = pageRoutes[url.pathname];
     if (assetPath) {
       const assetURL = new URL(assetPath, url.origin);
