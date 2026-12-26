@@ -972,7 +972,10 @@ export default {
       }
     }
 
-    const pageRoutes = {
+       const pageRoutes = {
+      "/hakkimizda": "/hakkimizda.html",
+      "/iletisim": "/iletisim.html",
+      "/yayin-ilkeleri": "/yayin-ilkeleri.html",
       "/yazi": "/yazi.html",
       "/giris": "/giris.html",
       "/kayit": "/kayit.html",
@@ -980,9 +983,6 @@ export default {
       "/yazi-gonder": "/yazi-gonder.html",
       "/editor": "/editor.html",
       "/editor/onaylar": "/editor-onaylar.html"
-      "/hakkimizda": "/hakkimizda.html",
-"/iletisim": "/iletisim.html",
-"/yayin-ilkeleri": "/yayin-ilkeleri.html",
     };
 
     const assetPath = pageRoutes[url.pathname];
@@ -993,5 +993,3 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
-  }
-};
