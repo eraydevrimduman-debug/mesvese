@@ -980,6 +980,9 @@ export default {
       "/yazi-gonder": "/yazi-gonder.html",
       "/editor": "/editor.html",
       "/editor/onaylar": "/editor-onaylar.html"
+      "/hakkimizda": "/hakkimizda.html",
+"/iletisim": "/iletisim.html",
+"/yayin-ilkeleri": "/yayin-ilkeleri.html",
     };
 
     const assetPath = pageRoutes[url.pathname];
