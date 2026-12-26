@@ -175,7 +175,7 @@ async function api(request, env, url) {
       ? visitorHeader
       : "";
 
-   // PUBLIC HEALTH CHECK
+     // PUBLIC HEALTH CHECK
   if (path === "/api/health" && method === "GET") {
     try {
       const result = await env.DB.prepare(
@@ -1033,5 +1033,7 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
+  }
+};
   }
 };
