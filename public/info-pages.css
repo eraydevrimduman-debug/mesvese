@@ -1,0 +1,156 @@
+
+.info-page {
+  max-width: 900px;
+  margin: 55px auto 90px;
+  padding: 0 30px;
+}
+
+.info-heading {
+  padding-bottom: 25px;
+  margin-bottom: 35px;
+  border-bottom: 1px solid var(--line);
+}
+
+.info-heading h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(36px, 5vw, 50px);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 12px 0;
+}
+
+.info-heading p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.info-content {
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.info-content h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 400;
+  margin: 38px 0 12px;
+}
+
+.info-content h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  font-weight: 400;
+  margin: 28px 0 8px;
+}
+
+.info-content p {
+  margin: 0 0 17px;
+}
+
+.info-content ul {
+  padding-left: 22px;
+  margin-bottom: 22px;
+}
+
+.info-content li {
+  margin-bottom: 8px;
+}
+
+.info-content a {
+  color: var(--wine);
+}
+
+.info-date {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 35px;
+}
+
+.info-highlight {
+  padding: 20px 24px;
+  margin: 25px 0;
+  background: var(--paper-dark);
+  border-left: 3px solid var(--wine);
+}
+
+.info-question {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.info-question h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+
+.info-question p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 35px 0 55px;
+}
+
+.stat-card {
+  background: var(--paper-dark);
+  border: 1px solid var(--line);
+  padding: 25px;
+}
+
+.stat-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+
+.stat-card strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 42px;
+  font-weight: 400;
+}
+
+.category-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 40px;
+  gap: 15px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.category-track {
+  height: 5px;
+  background: var(--paper-dark);
+}
+
+.category-fill {
+  height: 100%;
+  background: var(--wine);
+}
+
+.stats-error {
+  color: var(--wine);
+  padding: 18px;
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+  .info-page {
+    margin: 35px auto 60px;
+    padding: 0 20px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .category-row {
+    grid-template-columns: 90px 1fr 30px;
+    gap: 10px;
+  }
+}
