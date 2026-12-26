@@ -181,7 +181,43 @@ async function api(request, env, url) {
       const result = await env.DB.prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
       ).all();
+// PUBLIC SITE STATISTICS
+if (path === "/api/stats" && method === "GET") {
+  const published = await env.DB.prepare(`
+    SELECT COUNT(*) AS total
+    FROM posts
+    WHERE status = 'published'
+  `).first();
 
+  const authors = await env.DB.prepare(`
+    SELECT COUNT(*) AS total
+    FROM users
+    WHERE role = 'author'
+      AND status = 'active'
+  `).first();
+
+  const likes = await env.DB.prepare(`
+    SELECT COUNT(*) AS total
+    FROM post_likes
+    JOIN posts ON posts.id = post_likes.post_id
+    WHERE posts.status = 'published'
+  `).first();
+
+  const categories = await env.DB.prepare(`
+    SELECT category, COUNT(*) AS total
+    FROM posts
+    WHERE status = 'published'
+    GROUP BY category
+    ORDER BY total DESC
+  `).all();
+
+  return json({
+    published_posts: published.total,
+    active_authors: authors.total,
+    total_likes: likes.total,
+    categories: categories.results
+  });
+}
       return json({
         status: "ok",
         service: "Mesvese",
