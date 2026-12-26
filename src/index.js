@@ -843,35 +843,28 @@ async function api(request, env, url) {
         message: "Your post has been submitted for editorial review",
         id
       }, 201);
-
     } catch (error) {
       if (error.message === "JSON_REQUIRED") {
         return json({ error: "JSON required" }, 415);
       }
-
       console.error("Post submission failed:", error);
       return json({ error: "Post submission failed" }, 500);
     }
   }
-
   // EDITOR ROUTES
   if (path.startsWith("/api/editor/")) {
     if (!requireEditor(user)) {
       return json({ error: "Editor access required" }, 403);
     }
-
     // LIST POSTS FOR REVIEW
     if (path === "/api/editor/posts" && method === "GET") {
       const status = url.searchParams.get("status");
-
       const allowedStatuses = [
         "pending", "published", "draft", "rejected"
       ];
-
       if (status && !allowedStatuses.includes(status)) {
         return json({ error: "Invalid status" }, 400);
       }
-
       const result = status
         ? await env.DB.prepare(`
             SELECT posts.*, users.name AS author_name,
@@ -888,44 +881,34 @@ async function api(request, env, url) {
             JOIN users ON users.id = posts.author_id
             ORDER BY posts.created_at DESC
           `).all();
-
       return json(result.results);
     }
-
     // REVIEW / PUBLISH / REJECT / REQUEST REVISION
     const postMatch = path.match(/^\/api\/editor\/posts\/([^/]+)$/);
-
     if (postMatch && method === "PATCH") {
       if (!validOrigin(request)) {
         return json({ error: "Invalid origin" }, 403);
       }
-
       try {
         const id = decodeURIComponent(postMatch[1]);
         const data = await readJSON(request);
-
         const status = String(data.status || "");
         const editorNote = String(data.editor_note || "").trim();
         const category = data.category === undefined
           ? null
           : String(data.category);
-
         if (!["published", "rejected", "draft"].includes(status)) {
           return json({ error: "Invalid status" }, 400);
         }
-
         if (category !== null && !POST_CATEGORIES.includes(category)) {
           return json({ error: "Invalid category" }, 400);
         }
-
         const post = await env.DB.prepare(
           "SELECT id FROM posts WHERE id = ?"
         ).bind(id).first();
-
         if (!post) {
           return json({ error: "Post not found" }, 404);
         }
-
         await env.DB.prepare(`
           UPDATE posts
           SET status = ?,
@@ -945,34 +928,27 @@ async function api(request, env, url) {
           new Date().toISOString(),
           id
         ).run();
-
         return json({
           status: "updated",
           post_id: id
         });
-
       } catch (error) {
         if (error.message === "JSON_REQUIRED") {
           return json({ error: "JSON required" }, 415);
         }
-
         console.error("Post review failed:", error);
         return json({ error: "Post review failed" }, 500);
       }
     }
-
     // DELETE POST
     const deleteMatch = path.match(/^\/api\/editor\/posts\/([^/]+)$/);
-
     if (deleteMatch && method === "DELETE") {
       if (!validOrigin(request)) {
         return json({ error: "Invalid origin" }, 403);
       }
-
       await env.DB.prepare(
         "DELETE FROM posts WHERE id = ?"
       ).bind(decodeURIComponent(deleteMatch[1])).run();
-
       return json({ status: "deleted" });
     }
 
@@ -996,21 +972,16 @@ async function api(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
     if (url.pathname.startsWith("/api/")) {
       try {
         const response = await api(request, env, url);
-
         if (response) return response;
-
         return json({ error: "Not found" }, 404);
-
       } catch (error) {
         console.error("API error:", error);
         return json({ error: "Internal server error" }, 500);
       }
     }
-
        const pageRoutes = {
       "/hakkimizda": "/hakkimizda.html",
       "/iletisim": "/iletisim.html",
@@ -1023,14 +994,11 @@ export default {
       "/editor": "/editor.html",
       "/editor/onaylar": "/editor-onaylar.html"
     };
-
     const assetPath = pageRoutes[url.pathname];
-
     if (assetPath) {
       const assetURL = new URL(assetPath, url.origin);
       return env.ASSETS.fetch(new Request(assetURL, request));
     }
-
     return env.ASSETS.fetch(request);
   }
 };
