@@ -1,4 +1,3 @@
-
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
 const COOKIE_NAME = "mesvese_session";
